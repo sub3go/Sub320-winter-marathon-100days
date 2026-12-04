@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta property="og:title" content="오픈케어 서브320 윈터마라톤 100일 프로젝트">
+<meta property="og:description" content="서브320 풀코스(3시간 20분) 기록 단축을 위한 100일 훈련 플랜">
+<meta property="og:url" content="https://sub3go.github.io/Sub320-winter-marathon-100days/">
+<title>오픈케어 서브320 윈터마라톤 100일 프로젝트</title>
+<style>
+:root {
+  --track-red: #D14A1F;
+  --track-red-dim: #7A2F15;
+  --ink: #16140F;
+  --ink-soft: #5A524A;
+  --paper: #F9F6F0;
+  --paper-dim: #EFE9DC;
+  --lane-gold: #C49A3A;
+  --prep-gray: #8A929A;
+  --rest-blue: #4A7A96;
+  --line: #DFD7C7;
+  --display: "Pretendard", "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+  --mono: "JetBrains Mono", "SF Mono", monospace;
+}
+* { box-sizing: border-box; font-family: var(--display); }
+body { margin: 0; background: var(--paper); color: var(--ink); -webkit-font-smoothing: antialiased; padding-bottom: 60px; }
+.wrap { max-width: 1200px; margin: 0 auto; padding: 30px 20px; }
+
+/* HEADER STYLE */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: 3px solid var(--ink);
+  margin-bottom: 24px;
+}
+.header h1 { font-size: clamp(24px, 4vw, 36px); font-weight: 800; margin: 0 0 8px; letter-spacing: -0.03em; }
+.header .sub { font-family: var(--mono); font-size: 14px; color: var(--ink-soft); line-height: 1.5; }
+.header .stats { display: flex; gap: 20px; }
+.stat { text-align: right; background: var(--paper-dim); padding: 8px 16px; border-radius: 4px; border: 1px solid var(--line); }
+.stat .num { font-size: 24px; font-weight: 700; color: var(--track-red); display: block; font-family: var(--mono); }
+.stat .lbl { font-size: 11px; color: var(--ink-soft); font-weight: 600; }
+
+/* INTERACTIVE PROGRESS LANE */
+.lane-progress {
+  position: relative; height: 48px; margin-bottom: 24px; border-radius: 4px; overflow: hidden; background-color: #1A1813;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,0.2);
+}
+.lane-progress .seg {
+  position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center;
+  font-size: 11px; color: #fff; font-weight: 600; letter-spacing: 0.05em;
+}
+.lane-progress .seg.prep { background: rgba(138, 146, 154, 0.5); border-right: 1px dashed rgba(255,255,255,0.3); }
+.lane-progress .seg.main { background: rgba(209, 74, 31, 0.6); border-right: 1px dashed rgba(255,255,255,0.3); }
+.lane-progress .seg.dday { background: var(--lane-gold); color: var(--ink); font-weight: 700; }
+
+/* LEGEND */
+.legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 32px; font-size: 13px; color: var(--ink-soft); font-weight: 500; }
+.legend .item { display: flex; align-items: center; gap: 6px; }
+.legend .dot { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* CALENDAR GRID */
+.month { margin-bottom: 40px; background: #fff; padding: 20px; border-radius: 8px; border: 1px solid var(--line); box-shadow: 0 4px 10px rgba(0,0,0,0.02); }
+.month-title { font-size: 22px; font-weight: 800; margin: 0 0 16px; color: var(--ink); display: flex; align-items: center; gap: 12px; }
+.month-title .badge { font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; color: #fff; }
+.bg-prep { background-color: var(--prep-gray); }
+.bg-main { background-color: var(--track-red); }
+.bg-mixed { background: linear-gradient(90deg, var(--prep-gray) 0%, var(--track-red) 100%); }
+
+.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.wd { font-size: 12px; font-weight: 700; text-align: center; color: var(--ink-soft); padding: 8px 0; border-bottom: 2px solid var(--paper-dim); }
+.wd:first-child { color: var(--track-red); }
+.wd:last-child { color: var(--rest-blue); }
+
+.cell {
+  position: relative; min-height: 115px; background: var(--paper); border: 1px solid var(--line); border-radius: 4px;
+  padding: 8px; cursor: pointer; transition: all 0.15s ease-in-out; display: flex; flex-direction: column; justify-content: space-between;
+}
+.cell:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(26,24,19,0.1); border-color: var(--ink); z-index: 10; }
+.cell.empty { background: transparent; border: none; cursor: default; }
+.cell.empty:hover { transform: none; box-shadow: none; }
+
+.cell.p-prep { border-top: 4px solid var(--prep-gray); }
+.cell.p-main { border-top: 4px solid var(--track-red); }
+.cell.p-rest { border-top: 4px solid var(--rest-blue); background-color: #F0F4F7; }
+.cell.p-dday { border-top: 4px solid var(--lane-gold); background-color: #FFF9EB; box-shadow: 0 0 10px rgba(196,154,58,0.15); }
+
+.cell .top-bar { display: flex; justify-content: space-between; align-items: baseline; }
+.cell .date-num { font-family: var(--mono); font-weight: 700; font-size: 15px; }
+.cell .day-tag { font-size: 10px; font-weight: 700; color: var(--ink-soft); background: var(--paper-dim); padding: 1px 4px; border-radius: 2px; }
+.cell .title { font-size: 12px; font-weight: 700; margin-top: 6px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; flex-grow: 1; color: var(--ink); }
+.cell .stars { font-size: 9px; color: var(--lane-gold); margin-top: 2px; letter-spacing: -0.5px; }
+
+.cell.today {
+  border: 2px solid var(--track-red) !important;
+  box-shadow: 0 0 0 3px rgba(209,74,31,0.15);
+  position: relative;
+}
+.cell.today::before {
+  content: '오늘';
+  position: absolute; top: 4px; right: 5px;
+  font-size: 9px; font-weight: 800; color: #fff;
+  background: var(--track-red); border-radius: 3px;
+  padding: 1px 5px; letter-spacing: 0.05em;
+}
+.cell.today .date-num { color: var(--track-red); }
+
+.cell.locked {
+  background: var(--paper-dim); opacity: 0.45;
+  cursor: default; pointer-events: none;
+}
+.cell.locked:hover { transform: none; box-shadow: none; }
+.cell .lock-icon { font-size: 18px; margin-top: 6px; text-align: center; flex-grow: 1; display: flex; align-items: center; justify-content: center; }
+
+.cell .day-of-week { display: none; font-size: 10px; font-weight: 600; margin-left: 2px; }
+.cell .text-red { color: #D32F2F; }
+.cell .text-blue { color: #1565C0; }
+
+@media (max-width: 640px) {
+  .cell .day-of-week { display: inline; }
+  .cell.day-sun .date-num,
+  .cell.day-sun .day-of-week { color: #D32F2F; }
+  .cell.day-sat .date-num,
+  .cell.day-sat .day-of-week { color: #1565C0; }
+  .cell.day-sun { background: #FFF5F5; }
+  .cell.day-sat { background: #F5F8FF; }
+}
+
+/* 별 4~5개 강조 */
+.cell.high-intensity { background: #FFF8F6; }
+.cell.high-intensity.p-main { border-top: 4px solid var(--track-red); box-shadow: 0 0 0 1px rgba(209,74,31,0.15); }
+.cell.high-intensity.p-prep { border-top: 4px solid var(--prep-gray); box-shadow: 0 0 0 1px rgba(138,146,154,0.2); }
+.cell.high-intensity .intensity-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-size: 9px; font-weight: 800; color: var(--track-red);
+  background: rgba(209,74,31,0.1); border: 1px solid rgba(209,74,31,0.25);
+  padding: 1px 5px; border-radius: 3px; margin-top: 4px; letter-spacing: 0.03em;
+}
+.cell .stars { font-size: 9px; color: var(--lane-gold); margin-top: 2px; letter-spacing: -0.5px; }
+
+/* POPUP MODAL */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(22,20,15,0.55);
+  backdrop-filter: blur(6px); display: none; align-items: center;
+  justify-content: center; padding: 20px; z-index: 100;
+  opacity: 0; transition: opacity 0.2s ease;
+}
+.modal-overlay.open { display: flex; opacity: 1; }
+.modal-overlay.animating { display: flex; }
+
+.modal {
+  background: var(--paper); max-width: 600px; width: 100%; max-height: 90vh;
+  overflow-y: auto; border-radius: 12px; border: 2px solid var(--ink);
+  padding: 28px; position: relative; box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+  transform: scale(0.92) translateY(12px);
+  transition: transform 0.25s cubic-bezier(0.34, 1.4, 0.64, 1), opacity 0.2s ease;
+  opacity: 0;
+}
+.modal-overlay.open .modal { transform: scale(1) translateY(0); opacity: 1; }
+
+.modal .close-btn {
+  position: absolute; top: 14px; right: 14px; background: var(--paper-dim);
+  border: 1px solid var(--line); border-radius: 50%; width: 32px; height: 32px;
+  font-size: 16px; cursor: pointer; color: var(--ink-soft);
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s, color 0.15s;
+}
+.modal .close-btn:hover { background: var(--ink); color: #fff; }
+.modal .m-date { font-family: var(--mono); font-size: 13px; color: var(--ink-soft); font-weight: 600; }
+.modal .m-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 20px; color: #fff; margin: 8px 0; }
+.modal h2 { font-size: 20px; font-weight: 800; margin: 4px 0 8px; line-height: 1.3; }
+.modal .m-stars { font-size: 15px; color: var(--lane-gold); margin-bottom: 16px; letter-spacing: 1px; }
+.modal .m-stars.high { color: var(--track-red); }
+.modal .m-stars.high::after { content: ' HIGH INTENSITY'; font-size: 10px; font-weight: 800; vertical-align: middle; letter-spacing: 0.08em; }
+.modal .m-body {
+  font-size: 14px; line-height: 1.7; color: var(--ink);
+  background: #fff; border: 1px solid var(--line); border-radius: 8px;
+  padding: 16px 18px; white-space: pre-line;
+}
+.modal .m-body a { color: #0055bb; font-weight: 700; text-decoration: underline; word-break: break-all; }
+.modal .m-body a:hover { color: var(--track-red); }
+.modal .m-body .highlight-main { color: var(--track-red); font-weight: 700; }
+.modal .m-body .highlight-main-start {
+  display: block; color: var(--track-red); font-weight: 700;
+  white-space: pre-line;
+}
+.modal .m-body .highlight-guide-start {
+  display: block; color: #5C4A00; font-weight: 600;
+  background: #FFFBEB; border-left: 3px solid var(--lane-gold);
+  padding: 6px 10px; margin: 6px 0; border-radius: 0 4px 4px 0;
+  white-space: pre-line;
+}
+.modal .m-body .pace-tag {
+  display: inline-block; font-size: 12px; font-weight: 700;
+  color: #993C1D; background: #FFF0ED; border: 1px solid #F0997B;
+  border-radius: 4px; padding: 0px 6px; margin-left: 4px;
+  vertical-align: middle; white-space: nowrap;
+}
+
+/* 모바일 최적화 */
+@media (max-width: 640px) {
+  .wrap { padding: 16px 12px; }
+  .header { flex-direction: column; align-items: flex-start; }
+  .header .stats { width: 100%; justify-content: space-between; }
+  .stat { flex: 1; text-align: center; padding: 8px 6px; }
+  .stat .num { font-size: 20px; }
+  .lane-progress { height: 36px; margin-bottom: 16px; }
+  .lane-progress .seg { font-size: 9px; }
+
+  /* 모바일: 7열 그리드 → 컴팩트 리스트 뷰 */
+  .cal-grid { display: flex; flex-direction: column; gap: 0; }
+  .wd { display: none; }
+  .cell.empty { display: none; }
+  .cell {
+    min-height: unset; height: auto;
+    display: flex; flex-direction: row; align-items: center;
+    padding: 10px 12px; gap: 10px; border-radius: 0;
+    border: none; border-bottom: 1px solid var(--line);
+    border-left: 4px solid transparent;
+  }
+  .cell.p-prep { border-left: 4px solid var(--prep-gray); border-top: none; }
+  .cell.p-main { border-left: 4px solid var(--track-red); border-top: none; }
+  .cell.p-rest { border-left: 4px solid var(--rest-blue); border-top: none; background: #F0F4F7; }
+  .cell.p-dday { border-left: 4px solid var(--lane-gold); border-top: none; background: #FFF9EB; }
+  .cell.high-intensity { background: #FFF8F6; }
+  .cell:hover { transform: none; box-shadow: none; background: var(--paper-dim); }
+  .cell .top-bar { flex-direction: column; align-items: center; min-width: 38px; gap: 2px; }
+  .cell .date-num { font-size: 16px; font-weight: 800; }
+  .cell .day-tag { font-size: 9px; white-space: nowrap; }
+  .cell .title { font-size: 13px; -webkit-line-clamp: 2; flex: 1; margin-top: 0; }
+  .cell .stars { font-size: 11px; min-width: 40px; text-align: right; }
+  .cell .intensity-badge { display: none; }
+
+  .month { padding: 12px 0; border-radius: 0; margin-bottom: 16px; }
+  .month-title { font-size: 16px; padding: 0 12px 10px; }
+
+  .modal { padding: 20px 16px; border-radius: 16px 16px 0 0; max-height: 85vh; }
+  .modal-overlay { align-items: flex-end; padding: 0; }
+  .modal-overlay.open .modal { transform: scale(1) translateY(0); }
+  .modal { transform: translateY(40px); }
+  .modal h2 { font-size: 17px; }
+  .modal .m-body { font-size: 13px; padding: 14px; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div>
+      <h1>오픈케어 서브320 윈터마라톤 100일 프로젝트</h1>
+      <div class="sub">풀코스 예상기록 서브320 목표페이스 적응기반 풀코스 기록단축</div>
+    </div>
+    <div class="stats">
+      <div class="stat"><span class="num">105</span><span class="lbl">총 훈련일</span></div>
+      <div class="stat"><span class="num">4</span><span class="lbl">준비 기간(일)</span></div>
+      <div class="stat"><span class="num">100</span><span class="lbl">본훈련 카운트</span></div>
+    </div>
+  </div>
+
+  <div class="lane-progress">
+    <div class="seg prep" style="left:0; width:3.8%;">준비</div>
+    <div class="seg main" style="left:3.8%; width:95.2%;">본프로그램 직진 구간 (100일)</div>
+    <div class="seg dday" style="left:99%; width:1%;">대회</div>
+  </div>
+
+  <div class="legend">
+    <div class="item" style="font-size:16px; font-weight:800; color:var(--track-red); background:rgba(209,74,31,0.08); border:1px solid rgba(209,74,31,0.3); padding:4px 12px; border-radius:20px;" id="ddayAll">-</div>
+    <div class="item"><span class="dot" style="background:var(--prep-gray)"></span>준비 기간 (12/7 ~ 12/10, 4~7일차)</div>
+    <div class="item"><span class="dot" style="background:var(--track-red)"></span>본훈련 직진 (12/11 ~ 3/20)</div>
+    <div class="item"><span class="dot" style="background:var(--rest-blue)"></span>지정 휴식일</div>
+    <div class="item"><span class="dot" style="background:var(--lane-gold)"></span>D-DAY 동아마라톤 (3/21) · 대구마라톤 (2/28)</div>
+  </div>
+
+  <div id="calendarContainer"></div>
+
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <button class="close-btn" id="closeBtn">✕</button>
+    <div class="m-date" id="mDate"></div>
+    <span class="m-badge" id="mBadge"></span>
+    <h2 id="mTitle"></h2>
+    <div class="m-stars" id="mStars"></div>
+    <div class="m-body" id="mBody"></div>
+  </div>
+</div>
+
+<script>
+const CORE_PROGRAM = {
+  1: { stars: 0, title: "스탠딩 레그레이즈업 + 에어로빅 50분(B)", summary: "• 안내: 트랙에서 페이스 정확하게 맞추는 방법 https://cafe.naver.com/teamfca/107339\n  - 트레드밀 훈련은 페이스 차트의 시속으로 달리세요.\n  - 동계 훈련(영하 8도 이하) 대체 프로그램은 62일차 하단 참고\n• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 스탠딩 레그레이즈업 500회 영상보기 https://youtu.be/-gkz8vVJCnA\n  => 200회 + 휴식 1분 + 300회 = 총 500회\n  - 어려울 경우: (100회 + 휴식 30초) × 5R\n  - 체온 보호를 위해 집 또는 실내에서 하고 나가도 됩니다.\n  - 골반관절 활성화를 돕는 동적 스트레칭으로 러닝 전에 실시 (무릎 3~7도 굽힘, 발목 힘 빼기, 골반 움직임에 집중)\n  - 실시 후 허벅지 앞부분/골반 앞쪽이 뭉칠 수 있으니 스트레칭 대신 마사지 (최소 15분)\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 50분 (B레벨):\n  - 10분 => 1km 페이스 7'00\" ~ 6'30\" 내외 (체온 상승 & 동적 스트레칭 효과)\n  - 5분 => 1000m 6분 23초 페이스\n  - 5분 => 1000m 6분 12초 페이스\n  - 5분 => 1000m 6분 01초 페이스\n  - 5분 => 1000m 5분 50초 페이스\n  - 5분 => 1000m 5분 39초 페이스\n  - 5분 => 1000m 5분 28초 페이스\n  - 10분 => 1000m 5분 17초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 취침 전 보강: 뉴하복근 영상보기 https://youtu.be/QbdpPmjbsO8\n  (뉴하복근 100회 + 휴식 30~60초) × 3R\n  - 실시 후 허벅지 앞부분/골반 앞쪽이 뭉칠 수 있으니 마사지 (최소 15분)" },
+  2: { stars: 4, title: "지구력 스피드 400m (75%) 5R x 2세트", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 20분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 5분\n• 메인: 지구력 스피드 400m (트레이닝 레벨 75%)\n  ((메인 400m + 조깅 400m) × 5R) + 휴식 3분 + ((메인 400m + 조깅 400m) × 5R)\n  - 메인 400m: 1분 49초\n  - 조깅 400m: 2분 16초\n• 가이드:\n  1. 400m를 메인 페이스로 달리고 곧바로 400m를 조깅 페이스로 달려야 1R이 됩니다.\n  2. 정해진 R 횟수를 쉬지 않고 달린 후 중간에 제자리에서 완전 휴식 3분을 하고 남은 R를 채웁니다.\n  3. 400m 규정 트랙훈련을 추천하며, 100m 구간마다 분할한 페이스로 시간 체크하면서 일관된 속도감을 맞추는 감각을 높여 보세요. 트랙 외 훈련 설명 https://cafe.naver.com/teamfca/117142\n  4. 실내 트레드밀에서는 페이스차트 해당 거리의 시속으로 달리면 됩니다. 페이스차트 https://cafe.naver.com/teamfca/112621\n• 쿨다운: 7분 (1km 페이스 8'00\" ~ 9'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 취침 전 보강: 싯팅 업스트록 영상보기 https://youtu.be/HdzwLDFzJXo\n  (싯팅 업스트록 100회(한 발 기준) + round 휴식 없음) × 5R" },
+  3: { stars: 5, title: "컨디셔닝 800m 80% 9R", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 1분\n• 밸런스: 100m Dash(27초) + 100m 조깅(60초) × 3R\n  => 100m 조깅은 걷는 속도로 60초를 달려야 합니다\n  => 휴식 7분\n• 메인: 컨디셔닝\n  ((800m + 휴식 90초) × 5R) + 휴식 3분 + ((800m + 휴식 90초) × 4R)\n  - 400m: 1분 49초\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요. 호흡 상태가 살짝 거칠어지는 80% 정도의 훈련입니다.\n• 쿨다운: 10분 (1km 페이스 8'00\" ~ 9'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 취침 전 보강: V복근 발차기 영상보기 https://youtu.be/A4xWl-4hGpQ\n  (V복근 발차기 110회(양발 1회) + 휴식 30~60초) × 5~7R\n  - 1분 기준 110회 속도, 쉬지 않고 최대한 누적 횟수를 채워보세요." },
+  4: { stars: 0, title: "에어로빅 러닝 80분 (C레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 80분 (C레벨):\n  - 10분 => 1km 페이스 7'00\" ~ 6'30\" 내외 (체온 상승 & 동적 스트레칭 효과)\n  - 10분 => 1000m 6분 34초 페이스\n  - 10분 => 1000m 6분 23초 페이스\n  - 10분 => 1000m 6분 12초 페이스\n  - 10분 => 1000m 6분 01초 페이스\n  - 10분 => 1000m 5분 50초 페이스\n  - 20분 => 1000m 5분 39초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 취침 전 보강: 뉴하복근 영상보기 https://youtu.be/QbdpPmjbsO8\n  (뉴하복근 100회 + 휴식 30~60초) × 3R" },
+  5: { stars: 4, title: "컨디셔닝 800m + 조깅 200m 7R", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 5분\n• 메인: 컨디셔닝\n  ((컨디셔닝 800m + 조깅 200m 100초) × 5R) + 휴식 3분 + ((컨디셔닝 800m + 조깅 200m 100초) × 2R)\n  => 마지막 7R는 조깅 생략 후, 곧바로 러닝 10분\n  - 400m: 1분 51초\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요. 호흡 상태가 살짝 거칠어지는 75~80% 레벨입니다.\n• 러닝: 10분 (1km 페이스 7'00\" ~ 8'00\")\n• 쿨다운: 3분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  6: { stars: 4, title: "컨디셔닝 80% 하이브리드 4R x 2세트", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 스탠딩 레그레이즈업 200회 영상보기 https://youtu.be/-gkz8vVJCnA\n• 워밍업: 15분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 3분\n• 메인: 컨디셔닝 80%\n  (러닝 800m + 컨디셔닝 200m) × 4R = 2세트 (세트 휴식 3분)\n  - 러닝 400m: 2분 07초\n  - 컨디셔닝 200m: 44초\n• 가이드: 러닝 800m는 400m 구간 페이스로 달리세요. round 휴식 없이 곧바로 4R까지 연결해서 달립니다.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  7: { stars: 0, title: "뉴하복근 + 뉴서킷 + 에어로빅 30분", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 팔치기 영상보기 https://cafe.naver.com/teamfca/114776 (팔치기 3분 + 휴식 1분) × 3R\n  => 스트레칭을 대신하여 실시합니다.\n• 보강: 뉴하복근 영상보기 https://youtu.be/QbdpPmjbsO8 (뉴하복근 70회 + 휴식 60초) × 3R\n• 뉴서킷 트레이닝 영상보기 https://cafe.naver.com/teamfca/115973 (9가지 동작 + 휴식 2분) × 4~5R\n• 에어로빅 러닝 30분 (1km 페이스 6'18\" ~ 5'50\")\n• 가이드: 트레이닝까지 실행해 본 후 달릴 에너지가 남아 있다면 에어로빅 러닝을 실시하세요. 필수가 아닌 만큼 달리기는 부담 없이 휴식해도 다음 날 훈련에 지장을 주지 않습니다.\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  8: { stars: 4, title: "엔듀런스 5000m (75%)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 스탠딩 레그레이즈업 500회 영상보기 https://youtu.be/-gkz8vVJCnA\n  - 어려울 경우: (250회 + 휴식 30~60초) × 2R\n• 워밍업: 15분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 40초 후 곧바로 Dash 실시\n• 밸런스: 100m Dash(28.5초) + 휴식 40초 = 2R\n  => 휴식 5분\n• 메인: 엔듀런스 5000m (75%)\n  - 400m: 1분 53초\n  => 휴식 3분\n• 종료 후: 러닝 15분 (1km 페이스 6'00\" ~ 6'30\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  9: { stars: 0, title: "에어로빅 러닝 40분 (B레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 40분 (B레벨):\n  - 10분 => 1km 페이스 7'00\" ~ 6'30\" 내외 (체온 상승 & 동적 스트레칭 효과)\n  - 5분 => 1000m 6분 23초 페이스\n  - 5분 => 1000m 6분 12초 페이스\n  - 5분 => 1000m 6분 01초 페이스\n  - 5분 => 1000m 5분 50초 페이스\n  - 5분 => 1000m 5분 39초 페이스\n  - 5분 => 1000m 5분 28초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  10: { stars: 5, title: "엔듀런스 지속주 12000m", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'00\")\n  => 100m Dash 생략\n  => 휴식 5분\n• 메인: 엔듀런스 12000m\n  - 0 ~ 4km: 1000m 페이스 4분 54초\n  - 4 ~ 12km: 1000m 페이스 4분 49초\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  11: { stars: 0, title: "뉴하복근 + 뉴서킷 + 에어로빅 30분", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 팔치기 영상보기 https://cafe.naver.com/teamfca/114776 (팔치기 3분 + 휴식 1분) × 3R\n• 보강: 뉴하복근 영상보기 https://youtu.be/QbdpPmjbsO8 (뉴하복근 70회 + 휴식 60초) × 3R\n• 뉴서킷 트레이닝 영상보기 https://cafe.naver.com/teamfca/115973 (9가지 동작 + 휴식 2분) × 4~5R\n• 에어로빅 러닝 30분 (1km 페이스 6'18\" ~ 5'50\")\n• 가이드: 트레이닝까지 실행해 본 후 달릴 에너지가 남아 있다면 에어로빅 러닝을 실시하세요. 필수가 아닌 만큼 달리기는 부담 없이 휴식해도 다음 날 훈련에 지장을 주지 않습니다.\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  12: { stars: 4, title: "지구력 스피드 400m 5R x 3세트", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 20분 (1km 페이스 6'00\" ~ 7'00\")\n  => 곧바로 바디 모빌리티B 실시\n• 보강 B: 바디 모빌리티B 영상보기 https://cafe.naver.com/teamfca/106663\n  => 휴식 7분\n• 메인: 지구력스피드\n  ((400m + 휴식 30초) × 5R) = 3세트 (세트 휴식 2분)\n  - 400m: 1분 44초\n• 가이드:\n  1. 400m 달린 후 제자리에서 휴식합니다.\n  2. 모든 round를 소화해 낼 수 있도록 정해진 페이스를 맞춰서 체력 안배 완급력을 키워야 합니다. 초반부에 힘이 있다고 정해진 페이스를 올릴 경우, 후반부에 급격한 체력 저하가 발생하는 역효과를 볼 수 있습니다. 마라톤의 포인트는 일정한 완급 조절 능력이 월등해야 하는 것입니다.\n  3. 정해진 페이스에서 떨어지더라도 반드시 남은 round는 채워주세요.\n  4. 400m 기준으로 2초 이상 페이스가 떨어질 경우 목표 그룹을 한 단계 낮춰서 훈련해야 합니다. 무리한 페이스로 운영할 경우, 근육의 수축이 심하게 발생하여 회복 시간이 오래 걸릴 수 있습니다.\n• 종료 후: 러닝 15분 (1km 페이스 7'00\" ~ 8'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  13: { stars: 5, title: "엔듀런스 지속주 10000m", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'00\")\n  => 100m Dash 생략\n  => 휴식 5~7분\n• 메인: 엔듀런스 10000m\n  - 0 ~ 6km: 1000m 페이스 4분 54초\n  - 6 ~ 10km: 1000m 페이스 4분 49초\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 취침 전 보강: 9가지 근육 밸런스 트레이닝 영상보기 https://youtu.be/uzSae9WKfO8 (구근밸 × 3R)" },
+  14: { stars: 0, title: "힙모빌리티 + 팔치기 + 코어트레이닝A", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 힙모빌리티 1R 영상보기 https://youtu.be/RkRTdimuJkE\n• 보강: 팔치기 영상보기 https://cafe.naver.com/teamfca/114776 (팔치기 2분 + 휴식 30초) × 5R\n• 보강: 코어트레이닝A 동작설명 영상보기 https://cafe.naver.com/teamfca/117341\n  코어트레이닝A 따라하기 https://cafe.naver.com/teamfca/117342\n  (코어트레이닝A + 휴식 60초) × 3R" },
+  15: { stars: 0, title: "에어로빅 러닝 80분 (A레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 80분 (A레벨):\n  - 5분 => 1km 페이스 7'00\" ~ 6'30\" 내외 (체온 상승 & 동적 스트레칭 효과)\n  - 5분 => 1000m 6분 34초 페이스\n  - 10분 => 1000m 6분 23초 페이스\n  - 10분 => 1000m 6분 12초 페이스\n  - 10분 => 1000m 6분 01초 페이스\n  - 10분 => 1000m 5분 50초 페이스\n  - 30분 => 1000m 5분 39초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  16: { stars: 4, title: "지구력 스피드 400m 5R x 2세트", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 5분\n• 메인: 지구력 스피드 400m (트레이닝 레벨 75%)\n  ((400m + 휴식 35초) × 5R) + 휴식 3분 + ((400m + 휴식 35초) × 5R)\n  - 400m: 1분 47초\n• 가이드:\n  1. 400m 피니쉬선에서 순간적으로 멈추지 말고 10m 정도 지나가며 서서히 속도를 줄입니다. 이후 골인한 라인으로 돌아와서 다음 round를 준비하세요.\n  2. 출발선 5m 뒤부터 점진적으로 속도를 올려서 출발하세요.\n  3. 회복 시간이 짧은 만큼 신속하게 출발 준비를 해야 합니다.\n• 쿨다운: 7분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 취침 전 보강: 9가지 근육 밸런스 트레이닝 영상보기 https://youtu.be/uzSae9WKfO8 (구근밸 × 3R)" },
+  17: { stars: 5, title: "엔듀런스 지속주 16000m", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'00\")\n  => 100m Dash 생략\n  => 휴식 5분\n• 메인: 엔듀런스 16000m\n  - 0 ~ 14km: 1000m 페이스 5분 00초\n  - 14 ~ 16km: 1000m 페이스 4분 49초\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  18: { stars: 0, title: "에어로빅 러닝 70분 (C레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 B: 바디 모빌리티B 영상보기 https://cafe.naver.com/teamfca/106663\n• 에어로빅 러닝 70분 (C레벨):\n  - 5분 => 1000m 7분 47초 페이스\n  - 5분 => 1000m 7분 36초 페이스\n  - 5분 => 1000m 7분 24초 페이스\n  - 5분 => 1000m 7분 13초 페이스\n  - 5분 => 1000m 7분 02초 페이스\n  - 5분 => 1000m 6분 51초 페이스\n  - 40분 => 1000m 6분 40초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 취침 전 보강: 9가지 근육 밸런스 트레이닝 영상보기 https://youtu.be/uzSae9WKfO8 (구근밸 × 3R)" },
+  19: { stars: 4, title: "컨디셔닝 800m x 7R", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 B: 바디 모빌리티B 영상보기 https://cafe.naver.com/teamfca/106663\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 5분\n• 메인: 컨디셔닝\n  (800m + 휴식 60초) × 7R\n  - 1~6R: 400m 1분 49초\n  - 7R: 400m 1분 44초\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요. 호흡 상태가 살짝 거칠어지는 75~80% 정도의 레벨입니다.\n• 러닝: 10분 (1km 페이스 7'00\" ~ 8'00\")\n• 쿨다운: 2분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  20: { stars: 5, title: "1000m 14R (4분 27초 페이스)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 40초 후 곧바로 Dash 실시\n• 밸런스: 100m Dash(26.5초) + 휴식 40초 = 3R\n  => 휴식 5~7분\n• 메인: 1000m\n  ((1000m + 휴식 70초) × 7R) + 휴식 5분 + ((1000m + 휴식 70초) × 7R) = 총 14R\n  - 1000m: 4분 27초\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  21: { stars: 0, title: "한 발 밸런스 + 힙모빌리티 + 팔치기 + 코어A", summary: "• 기상 후 보강: 한 발 밸런스 트레이닝 영상보기 https://cafe.naver.com/teamfca/115146 (양발 각 30초 × 3R)\n• 보강: 힙모빌리티 1R 영상보기 https://youtu.be/RkRTdimuJkE\n• 보강: 팔치기 영상보기 https://cafe.naver.com/teamfca/114776 (팔치기 2분 + 휴식 30초) × 5R\n• 보강: 코어트레이닝A 동작설명 영상보기 https://cafe.naver.com/teamfca/117341\n  코어트레이닝A 따라하기 https://cafe.naver.com/teamfca/117342\n  (코어트레이닝A + 휴식 60초) × 3R" },
+  22: { stars: 4, title: "컨디셔닝 800m 80% 5R", summary: "• 기상 후 보강: 한 발 밸런스 트레이닝 영상보기 https://cafe.naver.com/teamfca/115146 (양발 각 30초 × 3R)\n• 보강: 스탠딩 레그레이즈업 300회 영상보기 https://youtu.be/-gkz8vVJCnA\n• 워밍업: 20분 (1km 페이스 6'00\" ~ 7'00\")\n• 보강 B: 바디 모빌리티B 영상보기 https://cafe.naver.com/teamfca/106663\n  => 휴식 5분\n• 메인: 컨디셔닝 800m (트레이닝 레벨 80%)\n  (800m + 휴식 2분) × 5R\n  - 400m: 1분 49초\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 하루 보강:\n  1) 뉴하복근 영상보기 https://youtu.be/QbdpPmjbsO8 (뉴하복근 50~70회 + 휴식 60초) × 5R\n  2) 구근밸 영상보기 https://youtu.be/uzSae9WKfO8 (구근밸 × 2~3R)" },
+  23: { stars: 0, title: "에어로빅 러닝 80분 (A레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 80분 (A레벨):\n  - 5분 => 1km 페이스 7'00\" ~ 6'30\" 내외 (체온 상승 & 동적 스트레칭 효과)\n  - 5분 => 1000m 6분 34초 페이스\n  - 10분 => 1000m 6분 23초 페이스\n  - 10분 => 1000m 6분 12초 페이스\n  - 10분 => 1000m 6분 01초 페이스\n  - 10분 => 1000m 5분 50초 페이스\n  - 30분 => 1000m 5분 39초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  24: { stars: 5, title: "엔듀런스 지속주 3000m x 3R", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 40초 후 곧바로 Dash 실시\n• 밸런스: 100m Dash(28초) + 100m 조깅(60초) × 3R\n  => 100m 조깅은 걷는 속도로 60초를 달려야 합니다\n  => 휴식 5~7분\n• 메인: 엔듀런스(지속주)\n  (3000m + 휴식 5분) × 3R\n  - 1~2R: 1000m 4분 38초\n  - 3R: 1000m 4분 32초\n• 가이드: 1000m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  25: { stars: 0, title: "뉴서킷 + 팔치기 + 에어로빅 30분", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 팔치기 영상보기 https://cafe.naver.com/teamfca/114776 (팔치기 3분 + 휴식 1분) × 3R\n• 뉴서킷 트레이닝 영상보기 https://cafe.naver.com/teamfca/115973 (9가지 동작 + 휴식 2분) × 4~5R\n• 에어로빅 러닝 30분 (1km 페이스 6'18\" ~ 5'50\")\n• 가이드: 트레이닝까지 실행해 본 후 달릴 에너지가 남아 있다면 에어로빅 러닝을 실시하세요. 필수가 아닌 만큼 달리기는 부담 없이 휴식해도 다음 날 훈련에 지장을 주지 않습니다.\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  26: { stars: 4, title: "지구력 스피드 400m (75%) 5R x 2세트", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 20분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 5분\n• 메인: 지구력 스피드 400m (트레이닝 레벨 75%)\n  ((메인 400m + 조깅 400m) × 5R) + 휴식 3분 + ((메인 400m + 조깅 400m) × 5R)\n  - 메인 400m: 1분 49초\n  - 조깅 400m: 2분 16초\n• 가이드:\n  1. 400m를 메인 페이스로 달리고 곧바로 400m를 조깅 페이스로 달려야 1R이 됩니다.\n  2. 정해진 R 횟수를 쉬지 않고 달린 후 중간에 제자리에서 완전 휴식 3분을 하고 남은 R를 채웁니다.\n  3. 400m 규정 트랙훈련을 추천하며, 100m 구간마다 분할한 페이스로 시간 체크하면서 일관된 속도감을 맞추는 감각을 높여 보세요. 트랙 외 훈련 설명 https://cafe.naver.com/teamfca/117142\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  27: { stars: 0, title: "에어로빅 러닝 90분 (A레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 90분 (A레벨):\n  - 10분 => 1km 페이스 7'00\" ~ 6'30\" 내외 (체온 상승 & 동적 스트레칭 효과)\n  - 5분 => 1000m 6분 34초 페이스\n  - 5분 => 1000m 6분 23초 페이스\n  - 5분 => 1000m 6분 12초 페이스\n  - 5분 => 1000m 6분 01초 페이스\n  - 5분 => 1000m 5분 50초 페이스\n  - 55분 => 1000m 5분 39초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  28: { stars: 4, title: "300m 변속 인터벌 7R x 2세트", summary: "• 기상 후 보강: 한 발 밸런스 트레이닝 영상보기 https://cafe.naver.com/teamfca/115146 (양발 각 30초 × 3R)\n• 보강 B: 바디 모빌리티B 영상보기 https://cafe.naver.com/teamfca/106663\n• 워밍업: 20분 (1km 페이스 6'00\" ~ 7'00\")\n  => Dash는 생략합니다.\n  => 휴식 7분\n• 메인: ((300m + 휴식 40초) × 7R) + 휴식 5분 + ((300m + 휴식 40초) × 7R)\n  - 300m: 74초\n• 쿨다운: 7분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  29: { stars: 0, title: "한 발 밸런스 + 힙모빌리티 + 팔치기 + 하복근", summary: "• 기상 후 보강: 한 발 밸런스 트레이닝 영상보기 https://cafe.naver.com/teamfca/115146 (양발 각 30초 × 3R)\n• 보강: 힙모빌리티 1R 영상보기 https://youtu.be/RkRTdimuJkE\n• 보강: 팔치기 영상보기 https://cafe.naver.com/teamfca/114776 (팔치기 3분 + 휴식 1분) × 5R\n• 보강: 뉴하복근 영상보기 https://youtu.be/QbdpPmjbsO8 (뉴하복근 100회 + 휴식 30초) × 7R\n• 구근밸: 9가지 근육 밸런스 트레이닝 영상보기 https://youtu.be/uzSae9WKfO8 (구근밸 × 3R)" },
+  30: { stars: 4, title: "300m + 100m 인터벌 5R x 3세트", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 20분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 7분\n• 메인: (300m + 100m) × 5R = 3세트 (세트 휴식 3분)\n  - 300m: 74초\n  - 100m: 44초\n• 쿨다운: 7분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  31: { stars: 5, title: "거리주(LSD) 25km", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 10분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 5분\n• 메인: 거리주 25000m (트랙) / 25km (도로)\n  - 0 ~ 20km: 1000m 페이스 5분 17초\n  - 20 ~ 25km: 1000m 페이스 5분 06초\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  32: { stars: 0, title: "힙모빌리티 + 에어로빅 7000m", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 힙모빌리티 1R 영상보기 https://youtu.be/RkRTdimuJkE\n• 에어로빅 러닝 (총 7000m):\n  - 1000m => 1000m 5분 45초 페이스\n  - 1000m => 1000m 5분 30초 페이스\n  - 1000m => 1000m 5분 15초 페이스\n  - 1000m => 1000m 5분 00초 페이스\n  - 2000m => 1000m 4분 45초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  33: { stars: 4, title: "1000m 스피드 + 조깅 4R", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 운동 전 보강: 한 발 밸런스 트레이닝 영상보기 https://cafe.naver.com/teamfca/115146 (양발 각 30초 × 3R)\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 25분 (1km 페이스 6'00\" ~ 7'30\") + 휴식 1분\n• 밸런스: 100m Dash(27초) + 100m 조깅(60초) × 2R\n  => 100m 조깅은 걷는 속도로 60초를 달려야 합니다\n  => 휴식 7분\n• 메인: (스피드 1000m + 조깅 1000m) × 4R\n  => round 휴식 없습니다.\n  - 스피드 1000m: 400m 1분 49초\n  - 조깅 1000m: 400m 2분 27초\n  => 휴식 없이 러닝 바로 시작하세요.\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  34: { stars: 5, title: "엔듀런스 2000m x 5R", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 40초 후 곧바로 Dash 실시\n• 밸런스: 100m Dash(28초) + 휴식 40초 = 3R\n  => 휴식 5분\n• 메인: 엔듀런스\n  ((2000m + 휴식 1분 30초) × 3R) + 휴식 3분 + ((2000m + 휴식 1분 30초) × 2R)\n  - 400m: 1분 51초\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 취침 전 보강: 사이드 니업 양발 각 100개 × 1R (구근밸 동작 중 2번째 동작)" },
+  35: { stars: 0, title: "한 발 밸런스 + 힙모빌리티 + 팔치기 + 코어A", summary: "• 기상 후 보강: 한 발 밸런스 트레이닝 영상보기 https://cafe.naver.com/teamfca/115146 (양발 각 30초 × 3R)\n• 보강: 힙모빌리티 1R 영상보기 https://youtu.be/RkRTdimuJkE\n• 보강: 팔치기 영상보기 https://cafe.naver.com/teamfca/114776 (팔치기 2분 + 휴식 30초) × 5R\n• 보강: 코어트레이닝A 동작설명 영상보기 https://cafe.naver.com/teamfca/117341\n  코어트레이닝A 따라하기 https://cafe.naver.com/teamfca/117342\n  (코어트레이닝A + 휴식 60초) × 3R\n• 취침 전 보강: 사이드 니업 양발 각 100개 × 1R (구근밸 동작 중 2번째 동작)" },
+  36: { stars: 0, title: "에어로빅 러닝 80분 (A레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 80분 (A레벨):\n  - 5분 => 1km 페이스 7'00\" ~ 6'30\" 내외 (체온 상승 & 동적 스트레칭 효과)\n  - 5분 => 1000m 6분 34초 페이스\n  - 10분 => 1000m 6분 23초 페이스\n  - 10분 => 1000m 6분 12초 페이스\n  - 10분 => 1000m 6분 01초 페이스\n  - 10분 => 1000m 5분 50초 페이스\n  - 30분 => 1000m 5분 39초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 취침 전 보강: 사이드 니업 양발 각 100개 × 1R (구근밸 동작 중 2번째 동작)" },
+  37: { stars: 0, title: "에어로빅 러닝 40분 (B레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 40분 (B레벨):\n  - 10분 => 1km 페이스 7'00\" ~ 6'30\" 내외 (체온 상승 & 동적 스트레칭 효과)\n  - 5분 => 1000m 6분 23초 페이스\n  - 5분 => 1000m 6분 12초 페이스\n  - 5분 => 1000m 6분 01초 페이스\n  - 5분 => 1000m 5분 50초 페이스\n  - 5분 => 1000m 5분 39초 페이스\n  - 5분 => 1000m 5분 28초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  38: { stars: 5, title: "엔듀런스 12000m + 컨디셔닝 1000m", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'00\")\n  => 100m Dash 생략합니다.\n  => 휴식 5분\n• 메인 A: 엔듀런스 12000m\n  - 0 ~ 2km: 1000m 페이스 4분 54초\n  - 2 ~ 12km: 1000m 페이스 4분 49초\n  => 휴식 90초\n• 메인 B: 컨디셔닝 1000m × 1R\n  - 400m: 1분 47초\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  39: { stars: 0, title: "레그레이즈업 + V복근 + 하복근 보강", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 스탠딩 레그레이즈업 500회 영상보기 https://youtu.be/-gkz8vVJCnA\n• 보강: V복근 발차기 영상보기 https://youtu.be/A4xWl-4hGpQ\n  (V복근 발차기 100회 + 휴식 30~60초) × 10R\n  - 1분 기준 110회(양발 기준 1회) 반복 속도, 쉬지 않고 최대한 누적 횟수를 채워보세요.\n• 보강: 뉴하복근 영상보기 https://youtu.be/QbdpPmjbsO8 (뉴하복근 50회 + 휴식 60초) × 7R\n• 취침 전 보강: 사이드 니업 양발 각 100개 × 1R (구근밸 동작 중 2번째 동작)" },
+  40: { stars: 4, title: "지구력 스피드 400m (75%) 5R x 2세트", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 20분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 5분\n• 메인: 지구력 스피드 400m (트레이닝 레벨 75%)\n  ((메인 400m + 조깅 400m) × 5R) + 휴식 3분 + ((메인 400m + 조깅 400m) × 5R)\n  - 메인 400m: 1분 49초\n  - 조깅 400m: 2분 16초\n• 가이드:\n  1. 400m를 메인 페이스로 달리고 곧바로 400m를 조깅 페이스로 달려야 1R이 됩니다.\n  2. 정해진 R 횟수를 쉬지 않고 달린 후 중간에 제자리에서 완전 휴식 3분을 하고 남은 R를 채웁니다.\n  3. 400m 규정 트랙훈련을 추천하며, 100m 구간마다 분할한 페이스로 시간 체크하면서 일관된 속도감을 맞추는 감각을 높여 보세요. 트랙 외 훈련 설명 https://cafe.naver.com/teamfca/117142\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  41: { stars: 5, title: "1000m 10R (400m 1분 34초/32초)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 40초 후 곧바로 Dash 실시\n• 밸런스: 100m Dash(26.5초) + 휴식 40초 = 3R\n  => 휴식 5분\n• 메인:\n  ((1000m + 휴식 80초) × 5R) + 휴식 5분 + ((1000m + 휴식 90초) × 5R)\n  - 1~5R: 400m 1분 47초\n  - 6~10R: 400m 1분 44초\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  42: { stars: 0, title: "에어로빅 러닝 70분 (C레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 B: 바디 모빌리티B 영상보기 https://cafe.naver.com/teamfca/106663\n• 에어로빅 러닝 70분 (C레벨):\n  - 5분 => 1000m 7분 47초 페이스\n  - 5분 => 1000m 7분 36초 페이스\n  - 5분 => 1000m 7분 24초 페이스\n  - 5분 => 1000m 7분 13초 페이스\n  - 5분 => 1000m 7분 02초 페이스\n  - 5분 => 1000m 6분 51초 페이스\n  - 40분 => 1000m 6분 40초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 취침 전 보강: 9가지 근육 밸런스 트레이닝 영상보기 https://youtu.be/uzSae9WKfO8 (구근밸 × 3R)" },
+  43: { stars: 0, title: "에어로빅 러닝 90분 (A레벨)", summary: "• 기상 후 보강: 한 발 밸런스 트레이닝 영상보기 https://cafe.naver.com/teamfca/115146 (양발 각 30초 × 3R)\n• 보강: 스탠딩 레그레이즈업 300회 영상보기 https://youtu.be/-gkz8vVJCnA\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 90분 (A레벨):\n  - 10분 => 1km 페이스 7'00\" ~ 6'30\" 내외 (체온 상승 & 동적 스트레칭 효과)\n  - 5분 => 1000m 6분 34초 페이스\n  - 5분 => 1000m 6분 23초 페이스\n  - 5분 => 1000m 6분 12초 페이스\n  - 5분 => 1000m 6분 01초 페이스\n  - 5분 => 1000m 5분 50초 페이스\n  - 55분 => 1000m 5분 39초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 하루 보강: 구근밸 영상보기 https://youtu.be/uzSae9WKfO8 (구근밸 × 3R)\n• 취침 전 보강: 사이드 니업 양발 각 100개 × 1R (구근밸 동작 중 2번째 동작)" },
+  44: { stars: 0, title: "에어로빅 40분 + 컨디셔닝 1000m", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 40분:\n  - 10분 => 1000m 6분 23초 페이스\n  - 10분 => 1000m 6분 07초 페이스\n  - 20분 => 1000m 5분 50초 페이스\n  => 휴식 5분\n• 메인: 컨디셔닝 1000m × 1R\n  - 400m: 1분 47초\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요.\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  45: { stars: 5, title: "거리주(LSD) 28km", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 7분 (1km 페이스 7'00\" ~ 8'00\")\n• 메인: 거리주(LSD) 28000m (트랙) / 28km (도로)\n  - 0 ~ 14km: 1000m 페이스 5분 17초\n  - 14 ~ 28km: 1000m 페이스 5분 06초\n  - LSD 뜻: Long Slow Distance\n• 가이드: 오버페이스 방지 - 정해진 페이스를 유지해 훈련 후 몸에 큰 손상이 남지 않도록 합니다. 에너지젤은 5km 통과 16~26분이면 15~30분 간격, 27~36분이면 40~50분 간격으로 섭취 (개인차에 따라 조절). 아무것도 먹지 않고 달리는 것은 몸을 혹사시키므로 규칙적 에너지 공급 필수\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  46: { stars: 0, title: "에어로빅 러닝 60분 (A레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 스탠딩 레그레이즈업 300회 영상보기 https://youtu.be/-gkz8vVJCnA\n• 에어로빅 러닝 60분 (A레벨):\n  - 5분 => 1000m 6분 18초 페이스\n  - 5분 => 1000m 5분 56초 페이스\n  - 5분 => 1000m 5분 33초 페이스\n  - 5분 => 1000m 5분 22초 페이스\n  - 40분 => 1000m 5분 17초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  47: { stars: 4, title: "한 발 밸런스 + 힙모빌리티 + 팔치기 + 하복근", summary: "• 기상 후 보강: 한 발 밸런스 트레이닝 영상보기 https://cafe.naver.com/teamfca/115146 (양발 각 30초 × 3R)\n• 보강: 힙모빌리티 1R 영상보기 https://youtu.be/RkRTdimuJkE\n• 보강: 팔치기 영상보기 https://cafe.naver.com/teamfca/114776 (팔치기 3분 + 휴식 1분) × 5R\n• 보강: 뉴하복근 영상보기 https://youtu.be/QbdpPmjbsO8 (뉴하복근 100회 + 휴식 30초) × 7R\n• 구근밸: 9가지 근육 밸런스 트레이닝 영상보기 https://youtu.be/uzSae9WKfO8 (구근밸 × 3R)" },
+  48: { stars: 5, title: "400m 스피드 14R (1분 36초)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 40초 후 곧바로 Dash 실시\n• 밸런스: 100m Dash(24초) + 100m 조깅(60초) × 3R\n  => 100m 조깅은 걷는 속도로 60초를 달려야 합니다\n  => 휴식 5분\n• 메인:\n  ((스피드 400m + 휴식 90초) × 5R) + 휴식 3분 + ((스피드 400m + 휴식 90초) × 5R) + 휴식 3분 + ((스피드 400m + 휴식 90초) × 4R)\n  - 400m: 1분 36초\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  49: { stars: 0, title: "뉴서킷 + 에어로빅 30분(C)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 5분 (1km 페이스 7'00\" ~ 7'30\")\n• 뉴서킷 트레이닝 영상보기 https://cafe.naver.com/teamfca/115973 (9가지 동작 + 휴식 2분) × 4R\n• 에어로빅 러닝 30분:\n  - 10분 => 1000m 6분 23초 페이스\n  - 10분 => 1000m 6분 07초 페이스\n  - 10분 => 1000m 5분 50초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  50: { stars: 0, title: "에어로빅 90분 + 컨디셔닝 1000m", summary: "• 기상 후 보강: 한 발 밸런스 트레이닝 영상보기 https://cafe.naver.com/teamfca/115146 (양발 각 30초 × 3R)\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 90분 (A레벨):\n  - 10분 => 1km 페이스 7'00\" ~ 6'30\" 내외 (체온 상승 & 동적 스트레칭 효과)\n  - 5분 => 1000m 6분 34초 페이스\n  - 5분 => 1000m 6분 23초 페이스\n  - 5분 => 1000m 6분 12초 페이스\n  - 5분 => 1000m 6분 01초 페이스\n  - 5분 => 1000m 5분 50초 페이스\n  - 55분 => 1000m 5분 39초 페이스\n  => 휴식 5분\n• 메인: 컨디셔닝 1000m × 1R\n  - 400m: 1분 49초\n• 가이드: 400m 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  51: { stars: 0, title: "리커버리 러닝 50분", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 메인: 리커버리 러닝 50분 (1km 페이스 8'00\" ~ 10'00\")\n  - 걷는 정도의 페이스 또는 빠르게 걷는 정도로 러닝하기\n  - 추천 케이던스 80~90 (1분 기준 양발 1회)\n• 가이드:\n  1. 리커버리 러닝은 수축된 근육을 이완해주는 효과로 동적 스트레칭에 해당됩니다.\n  2. 졸리는 현상, 또는 몸이 축 처지는 듯한 느낌은 동적 유연성이 생성되는 과정입니다.\n  3. 속도가 느리다고 하여 절대로 걷지 마세요. 걷는 것과 달리는 표현은 다른 감각입니다.\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  52: { stars: 5, title: "지구력 스피드 3000m + 2000m + 1000m 콤보", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 40초 후 곧바로 Dash 실시\n• 밸런스: 100m Dash(27초) + 100m 조깅(60초) × 3R\n  => 100m 조깅은 걷는 속도로 60초를 달려야 합니다\n  => 휴식 5~7분\n• 메인 A: 지구력 스피드\n  (3000m + 휴식 6분) × 1R\n  (2000m + 휴식 4분) × 2R\n  (1000m + 휴식 70초) × 2R\n  - 3000m, 2000m: 1000m 4분 32초\n  - 1000m: 4분 27초\n  => 휴식 7분\n• 메인 B (Sub): (스피드 300m + 조깅 100m) × 5R\n  - 스피드 300m: 71초\n  - 조깅 100m: 90초\n• 가이드: 1000m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  53: { stars: 0, title: "에어로빅 러닝 90분 (A레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 90분 (A레벨):\n  - 10분 => 1km 페이스 7'00\" ~ 6'30\" 내외 (체온 상승 & 동적 스트레칭 효과)\n  - 5분 => 1000m 6분 34초 페이스\n  - 5분 => 1000m 6분 23초 페이스\n  - 5분 => 1000m 6분 12초 페이스\n  - 5분 => 1000m 6분 01초 페이스\n  - 5분 => 1000m 5분 50초 페이스\n  - 55분 => 1000m 5분 39초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  54: { stars: 0, title: "한 발 밸런스 + 힙모빌리티 + 팔치기 + 코어A", summary: "• 기상 후 보강: 한 발 밸런스 트레이닝 영상보기 https://cafe.naver.com/teamfca/115146 (양발 각 30초 × 3R)\n• 보강: 힙모빌리티 1R 영상보기 https://youtu.be/RkRTdimuJkE\n• 보강: 팔치기 영상보기 https://cafe.naver.com/teamfca/114776 (팔치기 2분 + 휴식 1분) × 5R\n• 보강: 코어트레이닝A 동작설명 영상보기 https://cafe.naver.com/teamfca/117341\n  코어트레이닝A 따라하기 https://cafe.naver.com/teamfca/117342\n  (코어트레이닝A + 휴식 60초) × 3R\n• 취침 전 보강: 사이드 니업 양발 각 100개 × 1R (구근밸 동작 중 2번째 동작)" },
+  55: { stars: 0, title: "완전 휴식", summary: "• 오늘은 완전 휴식일입니다.\n• 가벼운 스트레칭이나 워킹 정도는 가능합니다.\n• 충분한 수면과 영양 섭취로 회복에 집중하세요." },
+  56: { stars: 5, title: "러닝 1000m + 대회 페이스 1000m x 7R", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 7분\n• 메인: (러닝 1000m + 대회 페이스 1000m) × 7R\n  - 러닝 1000m: 5분 17초\n  - 대회 페이스 1000m: 4분 43초\n• 가이드:\n  1. 처음 러닝 1000m 구간을 약간 빠른 페이스로 호흡 상태가 거칠어지기 전 단계까지 달립니다.\n  2. 러닝 1000m 구간 통과한 후, 곧바로 대회 페이스와 동일한 속도로 1000m를 달립니다.\n  3. 중간 휴식 없이 곧바로 1000m 러닝을 연결하여 달려서 총 round를 채웁니다.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  57: { stars: 0, title: "한 발 밸런스 + 힙모빌리티 + 팔치기 + 하복근", summary: "• 기상 후 보강: 한 발 밸런스 트레이닝 영상보기 https://cafe.naver.com/teamfca/115146 (양발 각 30초 × 3R)\n• 보강: 힙모빌리티 1R 영상보기 https://youtu.be/RkRTdimuJkE\n• 보강: 팔치기 영상보기 https://cafe.naver.com/teamfca/114776 (팔치기 3분 + 휴식 1분) × 5R\n• 보강: New 하복근 영상보기 https://cafe.naver.com/teamfca/99535 (New 하복근 100회 + 휴식 30초) × 7R\n• 구근밸: 9가지 근육 밸런스 트레이닝 영상보기 https://youtu.be/uzSae9WKfO8 (구근밸 × 5R)" },
+  58: { stars: 4, title: "지구력 스피드 400m 7R (1분 28초)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 25분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 7분\n• 메인: 지구력스피드\n  (400m + 휴식 40초) × 7R\n  - 400m: 1분 42초\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  59: { stars: 5, title: "시간주 120분 + 컨디셔닝 1000m", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 메인 A: 시간주 120분 (1km 페이스 6'10\" ~ 4'40\" 내에서 선택)\n  => 휴식 5분\n• 가이드:\n  1. 가장 느린 페이스와 가장 빠른 페이스 내에서 부담 없도록 선택하여 달리세요.\n  2. 페이스 올리는 시간 간격은 5분마다 판단하여 1km 기준 5초 내외로 올리는 것을 추천합니다.\n  3. 시간주의 포인트는 속도와 관계없이 지속 가능한 움직임을 확보하기 위한 트레이닝입니다.\n  4. 천천히 러닝하며 시간을 채워도 좋고 또는 빠르게 러닝하며 시간을 채워도 좋습니다.\n  5. 잠시 휴식하는 시간이 생길 경우 휴식시간은 제외하고 순수하게 달린 시간만 체크합니다.\n• 메인 B: 컨디셔닝 1000m (1000m + 휴식 100초) × 3R\n  - 1000m: 4분 21초\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  60: { stars: 0, title: "뉴서킷 + 팔치기 + 에어로빅 30분", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 팔치기 영상보기 https://cafe.naver.com/teamfca/114776 (팔치기 3분 + 휴식 1분) × 3R\n• 뉴서킷 트레이닝 영상보기 https://cafe.naver.com/teamfca/115973 (9가지 동작 + 휴식 2분) × 4~5R\n• 에어로빅 러닝 30분 (1km 페이스 6'18\" ~ 5'50\")\n• 가이드: 트레이닝까지 실행해 본 후 달릴 에너지가 남아 있다면 에어로빅 러닝을 실시하세요. 필수가 아닌 만큼 달리기는 부담 없이 휴식해도 다음 날 훈련에 지장을 주지 않습니다.\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  61: { stars: 0, title: "컨디셔닝 1000m x 7R", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'30\") + 휴식 7분\n• 메인: 컨디셔닝 1000m\n  (1000m + 휴식 60초) × 7R\n  - 1000m: 4분 38초\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  62: { stars: 5, title: "지구력 스피드 2000m x 4R (1000m 4분 32초)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 15분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 40초 후 곧바로 Dash 실시\n• 밸런스: 100m Dash(27초) + 100m 조깅(60초) × 3R\n  => 100m 조깅은 걷는 속도로 60초를 달려야 합니다\n  => 휴식 5~7분\n• 메인: 지구력 스피드\n  (2000m + 휴식 3분) × 4R\n  - 1000m: 4분 32초\n• 가이드: 1000m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 9'30\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 동계시즌 안내: 위와 같은 스피드 프로그램을 실시할 수 있는 조건\n  1. 야외 기온 영하 8도 이상에서 실시해야 합니다. (차가운 환경에서 스피드를 끌어올릴 경우 부상 위험이 매우 큽니다)\n  2. 이 경우에는 실내 트레드밀 훈련으로 대체하세요.\n  3. 영하 8도 이하에서 부득이하게 야외 훈련을 해야 한다면 별 5개 난이도 프로그램은 피하는 것이 현명합니다. 환경에 맞춰 프로그램을 조정하는 것이 훈련을 멈추지 않고 지속하는 가장 안전한 방법입니다.\n  4. 영하 8도 이하 달리기 복장 및 준비\n    1) 준비 체조는 실내에서 진행하세요. 실내 공간이 없다면 준비 운동은 생략하고 곧바로 달리기를 시작하세요. (야외 체조는 체온을 떨어뜨려 부상 위험을 높입니다)\n    2) 롱패딩, 마스크, 넥워머(목폴라), 비니(보온 모자)를 착용하세요.\n    3) 장갑은 두 겹으로 착용하세요. (손난로는 출발 전 미리 발열 상태로 준비)\n    4) 양말은 두 겹으로 착용하되, 발이 꽉 끼지 않도록 넉넉한 사이즈의 러닝화를 신으세요.\n    5) 상의는 긴팔 티셔츠 → 반팔 티셔츠 → 바람막이 → 조끼 순서로 레이어링하세요.\n    6) 바람이 많이 부는 지역은 피하세요. 특히 한강 러닝은 금지입니다.\n    7) 혼자 뛰지 마세요. 쓰러졌을 때 도움을 줄 수 있는 사람이 있는 환경에서 훈련하세요.\n• 영하 8도 이하 대체 프로그램: 러닝 60~70분\n  - 시작: 400m 1바퀴를 100m당 45초 페이스로\n  - 한 바퀴 돌 때마다 1초씩 단축하여 100m당 27초까지 올리기\n  - 예) 1랩 45초 → 2랩 44초 → 3랩 43초 → 4랩 42초 ..." },
+  63: { stars: 0, title: "스탠딩 레그레이즈업 + 에어로빅 70분(C)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 스탠딩 레그레이즈업 300회 영상보기 https://youtu.be/-gkz8vVJCnA\n• 에어로빅 러닝 70분 (C레벨, 1km 페이스 6'00\" ~ 7'30\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 취침 전 보강:\n  1) 힙모빌리티 1R 영상보기 https://youtu.be/RkRTdimuJkE\n  2) New 하복근 영상보기 https://cafe.naver.com/teamfca/99535 (100회 + 휴식 60초) × 5R" },
+  64: { stars: 4, title: "지구력 스피드 400m 10R (1분 42초)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 팔치기 영상보기 https://cafe.naver.com/teamfca/114776 (팔치기 3분 + 휴식 1분) × 3R\n• 워밍업: 15분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 1분\n• 밸런스: 100m Dash(25.5초) + 휴식 40초 = 2R\n• 보강 B: 바디 모빌리티B 영상보기 https://cafe.naver.com/teamfca/106663\n  => 휴식 7분\n• 메인: 지구력스피드\n  (400m + 휴식 50초) × 10R\n  - 400m: 1분 42초\n• 가이드:\n  1. 400m 달린 후 제자리에서 휴식합니다.\n  2. 모든 round를 소화해 낼 수 있도록 정해진 페이스를 맞춰서 체력 안배 완급력을 키워야 합니다. 초반부에 힘이 있다고 정해진 페이스를 올릴 경우, 후반부에 급격한 체력 저하가 발생하는 역효과를 볼 수 있습니다. 마라톤의 포인트는 일정한 완급 조절 능력이 월등해야 하는 것입니다.\n  3. 정해진 페이스에서 떨어지더라도 반드시 남은 round는 채워주세요.\n  4. 400m 기준으로 2초 이상 페이스가 떨어질 경우 목표 그룹을 한 단계 낮춰서 훈련해야 합니다. 무리한 페이스로 운영할 경우, 근육의 수축이 심하게 발생하여 회복 시간이 오래 걸릴 수 있습니다.\n• 종료 후: 러닝 7분 (1km 페이스 6'00\" ~ 7'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  65: { stars: 0, title: "에어로빅 러닝 50분 (대비 훈련)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 50분 (1km 페이스 6'00\" ~ 7'00\")\n• 가이드: 다음 훈련을 위해 근육에 자극이 없으며 호흡도 편안한 정도의 수준으로 달려야 합니다.\n• 취침 전 보강: New 하복근 영상보기 https://cafe.naver.com/teamfca/99535 (100회 + 휴식 60초) × 5R" },
+  66: { stars: 5, title: "러닝 1000m + 빠른 1000m x 10R", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'30\") + 휴식 7분\n• 메인: (러닝 1000m + 대회페이스 보다 빠른 1000m) × 10R\n  - 러닝 1000m: 5분 28초\n  - 대회페이스 보다 빠른 1000m: 4분 38초\n• 가이드:\n  1. 처음 러닝 1000m 구간을 약간 빠른 페이스로 호흡 상태가 거칠어지기 전 단계까지 달립니다.\n  2. 러닝 1000m 구간 통과한 후, 곧바로 대회 페이스보다 5초 빠른 속도로 1000m를 달립니다.\n  3. 중간 휴식 없이 곧바로 1000m 러닝을 연결하여 달려서 총 round를 채웁니다.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  67: { stars: 0, title: "뉴서킷 + 팔치기 + 에어로빅 30분", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 팔치기 영상보기 https://cafe.naver.com/teamfca/114776 (팔치기 3분 + 휴식 1분) × 3R\n• 뉴서킷 트레이닝 영상보기 https://cafe.naver.com/teamfca/115973 (9가지 동작 + 휴식 2분) × 4~5R\n• 에어로빅 러닝 30분 (1km 페이스 6'18\" ~ 5'50\")\n• 가이드: 트레이닝까지 실행해 본 후 달릴 에너지가 남아 있다면 에어로빅 러닝을 실시하세요. 필수가 아닌 만큼 달리기는 부담 없이 휴식해도 다음 날 훈련에 지장을 주지 않습니다.\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  68: { stars: 5, title: "지구력 스피드 400m 10R (1분 42초)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 20분 (1km 페이스 6'00\" ~ 7'00\") + 휴식 1분\n• 밸런스: 100m Dash(25.5초) + 휴식 40초 = 2R\n• 보강 B: 바디 모빌리티B 영상보기 https://cafe.naver.com/teamfca/106663\n  => 휴식 7분\n• 메인: 지구력스피드\n  (400m + 휴식 50초) × 10R\n  - 400m: 1분 42초\n• 쿨다운: 10분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  69: { stars: 0, title: "에어로빅 러닝 90분 (A레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 90분 (A레벨):\n  - 10분 => 1km 페이스 7'00\" ~ 6'30\" 내외 (체온 상승 & 동적 스트레칭 효과)\n  - 5분 => 1000m 6분 12초 페이스\n  - 5분 => 1000m 6분 01초 페이스\n  - 5분 => 1000m 5분 50초 페이스\n  - 5분 => 1000m 5분 39초 페이스\n  - 5분 => 1000m 5분 28초 페이스\n  - 55분 => 1000m 5분 17초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  70: { stars: 0, title: "에어로빅 러닝 80분 (C레벨, 피로 누적)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 스탠딩 레그레이즈업 300회 영상보기 https://youtu.be/-gkz8vVJCnA\n• 에어로빅 러닝 80분 (C레벨, 1km 페이스 5'30\" ~ 7'00\")\n• 가이드:\n  1. 피로가 누적된 컨디션 상태에서도 달려야 하는 날입니다.\n  2. 달리는 조건은 호흡이 거칠어지지 않는 편안한 페이스로 설정하세요.\n  3. 마라톤은 후반부에 지친 몸 상태로 달려야 하므로 지친 몸에서도 달릴 수 있는 적응 훈련입니다.\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  71: { stars: 0, title: "지구력 스피드 400m 7R + 5R", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 15분 (1km 페이스 6'00\" ~ 7'00\")\n  => 곧바로 바디 모빌리티B 실시\n• 보강 B: 바디 모빌리티B 영상보기 https://cafe.naver.com/teamfca/106663\n  => 휴식 7분\n• 메인: 지구력스피드\n  ((400m + 휴식 30초) × 7R) + 휴식 5분 + ((400m + 휴식 30초) × 5R)\n  - 400m: 1분 44초\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  72: { stars: 0, title: "에어로빅 40분 + 컨디셔닝 1000m", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 40분:\n  - 10분 => 1000m 6분 23초 페이스\n  - 10분 => 1000m 6분 07초 페이스\n  - 20분 => 1000m 5분 50초 페이스\n  => 휴식 5분\n• 메인: 컨디셔닝 1000m × 1R\n  - 400m: 1분 47초\n• 가이드: 400m 구간 페이스로 1000m까지 달리세요.\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  73: { stars: 5, title: "거리주(LSD) 40km", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 스탠딩 레그레이즈업 200회 영상보기 https://youtu.be/-gkz8vVJCnA\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 10분 (1km 페이스 7'00\" ~ 7'30\") + 휴식 5분\n• 메인: 거리주(LSD) 40000m (트랙) / 40km (도로)\n  - 0 ~ 4km: 1000m 페이스 5분 39초\n  - 4 ~ 8km: 1000m 페이스 5분 33초\n  - 8 ~ 12km: 1000m 페이스 5분 28초\n  - 12 ~ 16km: 1000m 페이스 5분 22초\n  - 16 ~ 40km: 1000m 페이스 5분 17초\n• 가이드: 오버페이스 방지 - 정해진 페이스를 유지해 훈련 후 몸에 큰 손상이 남지 않도록 합니다. 에너지젤은 5km 통과 16~26분이면 15~30분 간격, 27~36분이면 40~50분 간격으로 섭취 (개인차에 따라 조절). 아무것도 먹지 않고 달리는 것은 몸을 혹사시키므로 규칙적 에너지 공급 필수\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  74: { stars: 0, title: "에어로빅 러닝 70분 (C레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 B: 바디 모빌리티B 영상보기 https://cafe.naver.com/teamfca/106663\n• 에어로빅 러닝 70분 (C레벨):\n  - 5분 => 1000m 7분 47초 페이스\n  - 5분 => 1000m 7분 36초 페이스\n  - 5분 => 1000m 7분 24초 페이스\n  - 5분 => 1000m 7분 13초 페이스\n  - 5분 => 1000m 7분 02초 페이스\n  - 5분 => 1000m 6분 51초 페이스\n  - 40분 => 1000m 6분 40초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 취침 전 보강: 9가지 근육 밸런스 트레이닝 영상보기 https://youtu.be/uzSae9WKfO8 (구근밸 × 3R)" },
+  75: { stars: 0, title: "뉴서킷 + 팔치기 + 에어로빅 30분", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 팔치기 영상보기 https://cafe.naver.com/teamfca/114776 (팔치기 3분 + 휴식 1분) × 3R\n• 뉴서킷 트레이닝 영상보기 https://cafe.naver.com/teamfca/115973 (9가지 동작 + 휴식 2분) × 4~5R\n• 에어로빅 러닝 30분 (1km 페이스 6'18\" ~ 5'50\")\n• 가이드: 트레이닝까지 실행해 본 후 달릴 에너지가 남아 있다면 에어로빅 러닝을 실시하세요. 필수가 아닌 만큼 달리기는 부담 없이 휴식해도 다음 날 훈련에 지장을 주지 않습니다.\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  76: { stars: 5, title: "엔듀런스 6000m + 1000m 콤보 (또는 시간주)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• [선택 1] 거리주 훈련을 정상 진행한 경우 실시\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 뉴서킷 트레이닝 영상보기 https://cafe.naver.com/teamfca/115973 (9가지 동작 + 휴식 3분) × 2R\n• 워밍업: 15분 (1km 페이스 6'00\" ~ 7'30\") + 휴식 1분\n• 밸런스: 100m Dash(28초) + 100m 조깅(60초) × 2R\n  => 100m 조깅은 걷는 속도로 60초를 달려야 합니다\n  => 휴식 7분\n• 메인 A: 엔듀런스 6000m (75%)\n  - 1000m: 4분 38초\n  => 휴식 7분\n• 메인 B: (1000m(80%) + 휴식 3분) × 2R\n  - 1000m: 4분 27초\n• 가이드: 1000m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• [선택 2] 거리주를 30km 이하로 달렸거나 실시하지 못했을 경우 시간주로 대처\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 시간주 120분 ~ 150분 (1km 페이스 6'00\" ~ 5'06\")\n• 가이드:\n  1. 최저 120분 러닝 ~ 최대 150분 러닝 (컨디션에 따라서 선택)\n  2. 트랙 외의 장소에서 진행하는 경우, 평지 위주의 코스에서 달리세요.\n  3. 페이스 설정은 시간에 상관없이 가장 느린 페이스와 가장 빠른 페이스까지 올려 보며 고르게 체험해 보세요.\n  4. 컨디션에 따라서 페이스를 빠르게 올리지 않아도 괜찮으며, 천천히 러닝하며 120분을 달려 보세요.\n  5. 최소 120분은 달려야 하며, 120분을 달리고 나서도 컨디션이 괜찮을 경우 150분까지 채워도 좋습니다. 후반 30분 채우기는 필수는 아니니 상황에 맞춰서 정해도 됩니다.\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  77: { stars: 0, title: "에어로빅 러닝 70분 (C레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 70분 (C레벨):\n  - 5분 => 1000m 7분 47초 페이스\n  - 5분 => 1000m 7분 36초 페이스\n  - 5분 => 1000m 7분 24초 페이스\n  - 5분 => 1000m 7분 13초 페이스\n  - 5분 => 1000m 7분 02초 페이스\n  - 5분 => 1000m 6분 51초 페이스\n  - 40분 => 1000m 6분 40초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  78: { stars: 4, title: "엔듀런스 2000m + 1000m x 3R", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 스탠딩 레그레이즈업 200회 영상보기 https://youtu.be/-gkz8vVJCnA\n• 워밍업: 20분 (1km 페이스 6'00\" ~ 7'30\") + 휴식 40초 후 곧바로 Dash 실시\n• 밸런스: 100m Dash(26.5초) + 휴식 40초 = 3R\n  => 휴식 7분\n• 메인 1): 2000m × 1R\n  - 1000m: 4분 27초\n  => 휴식 5분\n• 메인 2): (1000m + 휴식 1분) × 3R\n  - 1000m: 4분 27초\n• 가이드:\n  1. 지구력 증진을 위해서 휴식도 정확히 맞춰야 합니다.\n  2. 70~80% 회복 상태에서 실시하는 것이 포인트입니다.\n  3. 지구력 향상을 위해서 불완전한 회복 상태를 유지해야 합니다.\n  4. round 휴식이 짧습니다. 반드시 휴식시간까지 지켜주세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  79: { stars: 0, title: "에어로빅 30분 + 컨디셔닝 1000m", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 30분:\n  - 10분 => 1000m 6분 23초 페이스\n  - 10분 => 1000m 6분 07초 페이스\n  - 10분 => 1000m 5분 50초 페이스\n  => 휴식 7분\n• 메인: 컨디셔닝 1000m × 1R\n  - 400m: 1분 47초\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  80: { stars: 5, title: "21km 대회 페이스보다 5초 빠르게", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 15분 (1km 페이스 6'00\" ~ 7'30\") + 휴식 1분\n• 밸런스: 100m Dash(28초) + 100m 조깅(60초) × 3R\n  => 100m 조깅은 걷는 속도로 60초를 달려야 합니다\n  => 휴식 7분\n• 메인: 21km (대회페이스 보다 5초 빠른 페이스 설정)\n  - 1000m: 4분 38초\n• 가이드: 1000m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  81: { stars: 0, title: "팔치기 + 리커버리 러닝 50분", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 팔치기 영상보기 https://cafe.naver.com/teamfca/114776 (팔치기 3분 + 휴식 1분) × 5R\n• 메인: 리커버리 러닝 50분 (1km 페이스 8'00\" ~ 10'00\")\n  - 걷는 정도의 페이스 또는 빠르게 걷는 정도로 러닝하기\n  - 추천 케이던스 80~90 (1분 기준 양발 1회)\n• 가이드:\n  1. 리커버리 러닝은 수축된 근육을 이완해주는 효과로 동적 스트레칭에 해당됩니다.\n  2. 졸리는 현상, 또는 몸이 축 처지는 듯한 느낌은 동적 유연성이 생성되는 과정입니다.\n  3. 속도가 느리다고 하여 절대로 걷지 마세요. 걷는 것과 달리는 표현은 다른 감각입니다.\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  82: { stars: 4, title: "컨디셔닝 80% 2000m x 2R", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 B: 바디 모빌리티B 영상보기 https://cafe.naver.com/teamfca/106663\n• 에어로빅 러닝 30분:\n  - 10분 => 1000m 6분 23초 페이스\n  - 10분 => 1000m 6분 07초 페이스\n  - 10분 => 1000m 5분 50초 페이스\n  => 휴식 7분\n• 메인: 컨디셔닝 80%\n  (2000m + 휴식 5분) × 2R\n  - 400m: 1분 47초\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 7분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  83: { stars: 5, title: "3000m + 1000m x 3R 콤보", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 뉴서킷 트레이닝 영상보기 https://cafe.naver.com/teamfca/115973 (9가지 동작) × 1R\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'30\") + 휴식 1분\n• 밸런스: 100m Dash(26초) + 휴식 40초 = 5R\n  => 휴식 7분\n• 메인 A: 3000m × 1R\n  - 400m: 1분 44초\n  => 휴식 7분\n• 메인 B (Sub): (1000m + 휴식 3분) × 3R\n  - 400m: 1분 40초\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 7분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  84: { stars: 0, title: "힙모빌리티 + 에어로빅 50분(C)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 힙모빌리티 1R 영상보기 https://youtu.be/RkRTdimuJkE\n• 에어로빅 러닝 50분 (C레벨):\n  - 10분 => 1000m 7분 24초 페이스\n  - 10분 => 1000m 7분 19초 페이스\n  - 10분 => 1000m 7분 13초 페이스\n  - 10분 => 1000m 7분 08초 페이스\n  - 10분 => 1000m 7분 02초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  85: { stars: 0, title: "컨디셔닝 80% 에어로빅 1200m + 400m x 7R", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 스탠딩 레그레이즈업 300회 영상보기 https://youtu.be/-gkz8vVJCnA\n• 뉴서킷 트레이닝 영상보기 https://cafe.naver.com/teamfca/115973 (뉴서킷 + 휴식 2~3분) × 2R\n• 메인: 컨디셔닝 80%\n  (에어로빅 러닝 1200m + 컨디셔닝 400m) × 7R\n  - 에어로빅 러닝 1200m: 400m 2분 11초\n  - 컨디셔닝 400m: 1분 36초\n• 가이드:\n  1. round 휴식 없이 곧바로 7R를 연결해서 달립니다.\n  2. 에어로빅 러닝은 400m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  86: { stars: 0, title: "에어로빅 러닝 50분", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 50분:\n  - 10분 => 1000m 7분 47초 페이스\n  - 10분 => 1000m 7분 36초 페이스\n  - 10분 => 1000m 7분 24초 페이스\n  - 20분 => 1000m 7분 13초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  87: { stars: 5, title: "대회 페이스 엔듀런스 15000m", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 17분 (1km 페이스 6'00\" ~ 7'30\") + 휴식 1분\n• 밸런스: 100m Dash(28.5초) + 100m 조깅(60초) × 3R\n  => 100m 조깅은 걷는 속도로 60초를 달려야 합니다\n  => 휴식 7분\n• 메인: 15000m 엔듀런스 (대회 페이스)\n  - 0 ~ 13km: 1000m 페이스 4분 43초\n  - 13 ~ 15km: 1000m 페이스 4분 38초\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  88: { stars: 0, title: "에어로빅 러닝 70분 (C레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 스탠딩 레그레이즈업 300회 영상보기 https://youtu.be/-gkz8vVJCnA\n• 뉴서킷 트레이닝 영상보기 https://cafe.naver.com/teamfca/115973 (뉴서킷 × 1R)\n• 에어로빅 러닝 70분 (C레벨):\n  - 10분 => 1000m 7분 24초 페이스\n  - 10분 => 1000m 7분 19초 페이스\n  - 10분 => 1000m 7분 13초 페이스\n  - 10분 => 1000m 7분 08초 페이스\n  - 30분 => 1000m 7분 02초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  89: { stars: 0, title: "에어로빅 러닝 90분 (A레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 뉴서킷 트레이닝 영상보기 https://cafe.naver.com/teamfca/115973 (뉴서킷 × 1R)\n• 에어로빅 러닝 90분 (A레벨):\n  - 10분 => 1km 페이스 7'00\" ~ 6'30\" 내외 (체온 상승 & 동적 스트레칭 효과)\n  - 5분 => 1000m 6분 12초 페이스\n  - 5분 => 1000m 6분 01초 페이스\n  - 5분 => 1000m 5분 50초 페이스\n  - 5분 => 1000m 5분 39초 페이스\n  - 5분 => 1000m 5분 28초 페이스\n  - 55분 => 1000m 5분 17초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  90: { stars: 5, title: "엔듀런스 5000m + 1000m 콤보", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업 러닝 4000m:\n  1) 400m : 2분 24초\n  2) 400m : 2분 20초\n  3) 400m : 2분 16초\n  4) 400m : 2분 12초\n  5) 400m : 2분 08초\n  6) 400m : 2분 04초\n  7) 400m : 2분 00초\n  8) 400m : 1분 56초\n  9) 400m : 1분 52초\n  10) 400m : 1분 52초\n  => 곧바로 이어서 바디 모빌리티B 시작하세요\n• 보강 B: 바디 모빌리티B 영상보기 https://cafe.naver.com/teamfca/106663\n  => 휴식 5분\n• 밸런스: 100m Dash(26초) + 100m 조깅(60초) × 3R\n  => 100m 조깅은 걷는 속도로 60초를 달려야 합니다\n  => 휴식 5분\n• 메인 A: 5000m × 1R (컨디션 85~90%)\n  - 400m: 1분 44초\n  => 휴식 7분\n• 메인 B: 1000m × 1R\n  - 400m: 1분 42초\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요.\n• 러닝: 5분 (1km 페이스 6'50\" ~ 7'00\")\n• 쿨다운: 3분 (1km 페이스 9'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  91: { stars: 0, title: "에어로빅 러닝 60분 (C레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 스탠딩 레그레이즈업 300회 영상보기 https://youtu.be/-gkz8vVJCnA\n• 뉴서킷 트레이닝 영상보기 https://cafe.naver.com/teamfca/115973 (뉴서킷 × 1R)\n• 에어로빅 러닝 60분 (C레벨):\n  - 10분 => 1000m 7분 24초 페이스\n  - 10분 => 1000m 7분 19초 페이스\n  - 10분 => 1000m 7분 13초 페이스\n  - 10분 => 1000m 7분 08초 페이스\n  - 20분 => 1000m 7분 02초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  92: { stars: 0, title: "에어로빅 40분 + 컨디셔닝 1000m x 3R", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강: 스탠딩 레그레이즈업 300회 영상보기 https://youtu.be/-gkz8vVJCnA\n• 뉴서킷 트레이닝 영상보기 https://cafe.naver.com/teamfca/115973 (뉴서킷 × 1R)\n• 에어로빅 러닝 40분:\n  - 10분 => 1000m 6분 23초 페이스\n  - 10분 => 1000m 6분 07초 페이스\n  - 20분 => 1000m 5분 50초 페이스\n  => 휴식 7분\n• 메인: 컨디셔닝\n  (1000m + 휴식 3분) × 3R\n  - 400m: 1분 44초\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  93: { stars: 0, title: "에어로빅 러닝 50분", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 50분:\n  - 10분 => 1000m 7분 47초 페이스\n  - 10분 => 1000m 7분 36초 페이스\n  - 10분 => 1000m 7분 24초 페이스\n  - 20분 => 1000m 7분 13초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  94: { stars: 5, title: "엔듀런스 10000m + 300m 스피드", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업: 15분 (1km 페이스 6'00\" ~ 7'30\") + 휴식 1분\n• 밸런스: 100m Dash(27초) + 100m 조깅(60초) × 3R\n  => 100m 조깅은 걷는 속도로 60초를 달려야 합니다\n  => 휴식 7분\n• 메인 A: 엔듀런스 10000m\n  - 400m: 1분 49초\n  => 휴식 7분\n• 메인 B (Sub): (스피드 300m + 조깅 100m) × 3R\n  - 스피드 300m: 71초\n  - 조깅 100m: 90초\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 9'00\" ~ 10'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  95: { stars: 0, title: "에어로빅 러닝 90분 (A레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 90분 (A레벨):\n  - 10분 => 1000m 6분 29초 페이스\n  - 10분 => 1000m 6분 18초 페이스\n  - 10분 => 1000m 6분 07초 페이스\n  - 10분 => 1000m 5분 56초 페이스\n  - 10분 => 1000m 5분 44초 페이스\n  - 10분 => 1000m 5분 33초 페이스\n  - 10분 => 1000m 5분 22초 페이스\n  - 20분 => 1000m 5분 11초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  96: { stars: 0, title: "뉴서킷 + 에어로빅 60분(C)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 뉴서킷 트레이닝 영상보기 https://cafe.naver.com/teamfca/115973 (뉴서킷 × 1R)\n• 에어로빅 러닝 60분 (C레벨):\n  - 10분 => 1000m 7분 24초 페이스\n  - 10분 => 1000m 7분 19초 페이스\n  - 10분 => 1000m 7분 13초 페이스\n  - 10분 => 1000m 7분 08초 페이스\n  - 20분 => 1000m 7분 02초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 참고: 완전 휴식해도 컨디션이 상승하는 효과를 얻을 수 있습니다." },
+  97: { stars: 5, title: "최종 지속주 + 컨디셔닝 90% 피날레", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 워밍업 러닝 30분 (빠른 페이스):\n  1) 400m : 2분 30초\n  2) 400m : 2분 28초\n  3) 400m : 2분 24초\n  4) 400m : 2분 20초\n  5) 400m : 2분 16초\n  6) 400m : 2분 12초\n  7) 400m : 2분 08초\n  8) 400m : 2분 04초\n  9) 400m : 2분 00초\n  10) 400m : 1분 56초\n  11) 400m : 1분 52초\n  12) 400m : 1분 48초 -> 이 페이스로 30분까지 남은 시간을 채우세요.\n• 보강 B: 바디 모빌리티B 영상보기 https://cafe.naver.com/teamfca/106663\n  => 휴식 5분\n• 밸런스: 100m Dash(26.5초) + 휴식 40초 = 3R\n  => 휴식 5분\n• 메인 A: 컨디셔닝 90% 3000m × 1R\n  - 400m: 1분 47초\n  => 휴식 7분\n• 메인 B: 1000m × 1R\n  - 400m: 1분 44초\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요.\n• 러닝: 7분 (1km 페이스 7'00\" ~ 8'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  98: { stars: 0, title: "완전 휴식", summary: "• 오늘은 대회 3일 전 완전 휴식일입니다.\n• 가벼운 워킹이나 정적 스트레칭 이외의 모든 고강도 훈련 엄격 금지.\n• 고탄수화물 위주 식사로 글리코겐 저장 극대화, 충분한 수면 필수." },
+  99: { stars: 0, title: "에어로빅 60분 (A레벨)", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 60분 (A레벨):\n  - 10분 => 1000m 6분 18초 페이스\n  - 10분 => 1000m 5분 56초 페이스\n  - 10분 => 1000m 5분 33초 페이스\n  - 10분 => 1000m 5분 22초 페이스\n  - 20분 => 1000m 5분 17초 페이스\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672" },
+  100: { stars: 0, title: "레이스 전야 에어로빅 30분 + 컨디셔닝", summary: "• 기상 후 보강: 상체스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n• 보강 A: 바디 모빌리티A 영상보기 https://youtu.be/P3qkRK9RUWw\n• 에어로빅 러닝 30분:\n  - 10분 => 1000m 6분 23초 페이스\n  - 10분 => 1000m 6분 07초 페이스\n  - 10분 => 1000m 5분 50초 페이스\n  => 휴식 5분\n• 메인: 컨디셔닝 1000m × 1R\n  - 400m: 1분 47초\n  => 휴식 5분\n• 가이드: 400m 구간 페이스로 정해진 거리까지 달리세요.\n• 쿨다운: 5분 (1km 페이스 8'00\" ~ 9'00\")\n• 스트레칭: 정적스트레칭 영상보기 https://cafe.naver.com/teamfca/114672\n• 가이드: 완료 후 즉시 충분한 수면. 내일을 위해 컨디션 최상으로 유지." }
+};
+const DDAY_INFO = {
+  stars: 5,
+  title: "🏃‍♂️ 본 대회 D-DAY: 풀코스 레이스! 서브320 도전!",
+  summary: "★ 100일 프로젝트 완결 실전 레이스 오퍼레이션 가이드 ★\n\n1. 기상 직후: 상체 스트레칭 영상보기 https://youtu.be/Tnbx4VaCXrs\n2. 레이스 전 워밍업 프로그램:\n  - 스탠딩 레그레이즈업 200회 및 바디모빌리티A\n  - 워밍업 러닝 17분 (1km 페이스 6'30\" ~ 7'30\") → 워밍업 러닝 후 바로 100m Dash 실시\n  - 100m Dash(28.5초) + 휴식 40초 × 3라운드\n  - 바디 모빌리티B 영상보기 https://cafe.naver.com/teamfca/106663\n  - 휴식 및 화장실, 장비 점검\n3. 대회 출발 15~20분 전까지:\n  - (팔치기(100) 30초 + 휴식 30초) × 3~5라운드 영상보기 https://cafe.naver.com/teamfca/114776\n  - 가벼운 스트레칭을 해도 좋습니다.\n4. 대회 출발선 이동\n\n도전! 오픈케어!!!"
+};
+
+// 2. 2026년 달력 기반 일정 스케줄 매칭 테이블 생성 자동화
+const START_DATE_ISO = "2026-12-07"; // 준비 시작일 (4일차)
+const PREP_END_ISO = "2026-12-10";  // 준비기간 종료일 (7일차)
+const MAIN_START_ISO = "2026-12-11"; // 본훈련 1일차 (금요일 시작)
+const DDAY_DATE_ISO = "2027-03-21";   // 풀코스 대회 당일 (일요일)
+
+const SCHEDULE = [];
+let currentDate = new Date(START_DATE_ISO + 'T00:00:00');
+const ddayDate = new Date(DDAY_DATE_ISO + 'T00:00:00');
+
+let prepDayCounter = 4; // 준비 기간은 4~7일차 내용
+let mainDayCounter = 1;
+
+while (currentDate <= ddayDate) {
+  const y = currentDate.getFullYear();
+  const m = String(currentDate.getMonth() + 1).padStart(2, '0');
+  const d = String(currentDate.getDate()).padStart(2, '0');
+  const isoStr = `${y}-${m}-${d}`;
+
+  let phase = "main";
+  let progDay = 1;
+
+  if (isoStr <= PREP_END_ISO) {
+    phase = "prep";
+    progDay = prepDayCounter;
+    prepDayCounter++;
+  } else if (isoStr === DDAY_DATE_ISO) {
+    phase = "dday";
+    progDay = null;
+  } else {
+    phase = "main";
+    progDay = mainDayCounter;
+    mainDayCounter++;
+  }
+
+  SCHEDULE.push({ date: isoStr, phase: phase, programDay: progDay });
+  currentDate.setDate(currentDate.getDate() + 1);
+}
+
+const SCHEDULE_MAP = {};
+SCHEDULE.forEach(s => SCHEDULE_MAP[s.date] = s);
+
+const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
+
+// 거리+시간 패턴 감지해서 페이스 자동 계산
+function calcPace(distanceM, timeSec) {
+  const secPerKm = (timeSec / distanceM) * 1000;
+  const min = Math.floor(secPerKm / 60);
+  const sec = Math.round(secPerKm % 60);
+  return `${min}'${String(sec).padStart(2, '0')}" 페이스`;
+}
+
+function injectPace(line) {
+  if (line.includes('pace-tag') || line.includes('페이스 유지') || line.includes('페이스)')) return line;
+
+  // 패턴 1: 2'24"/400m 형식
+  line = line.replace(/(\d+)'(\d+)"\/(\d+)(m|km)/g, (match, min, sec, dist, unit) => {
+    const distM = unit === 'km' ? parseFloat(dist) * 1000 : parseFloat(dist);
+    const timeSec = parseInt(min) * 60 + parseInt(sec);
+    const pace = calcPace(distM, timeSec);
+    return `${match} <span class="pace-tag">${pace}</span>`;
+  });
+
+  // 패턴 2: 400m 1분 32초 형식 (휴식 제외)
+  line = line.replace(/(\d+(?:\.\d+)?)\s*(m|km)\s*[^0-9\n]{0,20}?(\d+)분\s*(\d+)초/g, (match, dist, unit, min, sec) => {
+    if (match.includes('pace-tag')) return match;
+    if (/휴식/.test(match)) return match;
+    const distM = unit === 'km' ? parseFloat(dist) * 1000 : parseFloat(dist);
+    const timeSec = parseInt(min) * 60 + parseInt(sec);
+    const pace = calcPace(distM, timeSec);
+    return `${match} <span class="pace-tag">${pace}</span>`;
+  });
+
+  // 패턴 3: 100m Dash(25.5초) 형식 - 괄호 안, Dash/dash 포함
+  line = line.replace(/(\d+(?:\.\d+)?)\s*(m|km)[^\n(]{0,10}[Dd]ash\s*\((\d+(?:\.\d+)?)초\)/g, (match, dist, unit, sec) => {
+    if (match.includes('pace-tag')) return match;
+    const distM = unit === 'km' ? parseFloat(dist) * 1000 : parseFloat(dist);
+    const timeSec = parseFloat(sec);
+    const pace = calcPace(distM, timeSec);
+    return `${match} <span class="pace-tag">${pace}</span>`;
+  });
+
+  // 패턴 4: 100m 조깅(60초) - 조깅은 페이스 표시
+  line = line.replace(/(\d+(?:\.\d+)?)\s*(m|km)\s*조깅\s*\((\d+(?:\.\d+)?)초\)/g, (match, dist, unit, sec) => {
+    if (match.includes('pace-tag')) return match;
+    const distM = unit === 'km' ? parseFloat(dist) * 1000 : parseFloat(dist);
+    const timeSec = parseFloat(sec);
+    const pace = calcPace(distM, timeSec);
+    return `${match} <span class="pace-tag">${pace}</span>`;
+  });
+
+  // 패턴 5: 200m 41초, 300m 67초 등 거리+초 (휴식/기준/이상 등 제외)
+  line = line.replace(/(\d+(?:\.\d+)?)\s*(m|km)[^0-9\n(휴]{0,15}?(\d+)초(?!\s*페이스)/g, (match, dist, unit, sec) => {
+    if (match.includes('pace-tag')) return match;
+    if (/휴식|기준|이상|이내|초과|미만|저하/.test(match)) return match;
+    const distM = unit === 'km' ? parseFloat(dist) * 1000 : parseFloat(dist);
+    const timeSec = parseInt(sec);
+    const pace = calcPace(distM, timeSec);
+    return `${match} <span class="pace-tag">${pace}</span>`;
+  });
+
+  return line;
+}
+
+// 텍스트 내 URL을 실제 클릭 가능한 HTML 링크로 파싱하는 정규식 함수 추가
+function linkify(text) {
+  if (!text) return '';
+  const lines = text.split('\n');
+  const processed = [];
+  let inGuideBlock = false;
+  let inMainBlock = false;
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    let result = injectPace(line);
+    result = result.replace(/(https?:\/\/[^\s]+)/g, url =>
+      `\n<a href="${url}" target="_blank" rel="noopener noreferrer">${url}</a>`
+    );
+
+    const trimmed = line.trim();
+    const isGuideStart = /^[•]?\s*(가이드|훈련 가이드|훈련가이드)\s*:?\s*$/.test(trimmed);
+    const isNumberedSub = /^\d+\.\s/.test(trimmed);
+    const isMainStart = /^[•]?\s*(메인|Main)(\s*(A|B|보강|Sub|:))?/.test(trimmed);
+    // 메인 블록에 속하는 세부 줄: 대괄호, 하이픈, 들여쓰기(공백)로 시작하거나 화살표
+    const isSubDetail = /^[\[\-]|^\s{2,}|^=>/.test(line) || /^[가-힣]+:\s*\d/.test(trimmed) === false && /^(스피드|불완전|조깅|메인|컨디셔닝)/.test(trimmed);
+    const isBulletStart = /^•/.test(trimmed);
+
+    if (isGuideStart) {
+      if (inMainBlock) { processed[processed.length - 1] += '</span>'; inMainBlock = false; }
+      inGuideBlock = true;
+      processed.push(`<span class="highlight-guide-start">${result}`);
+      continue;
+    }
+    if (inGuideBlock && isNumberedSub) {
+      processed.push(result);
+      continue;
+    }
+    if (inGuideBlock) {
+      processed[processed.length - 1] += '</span>';
+      inGuideBlock = false;
+    }
+
+    if (isMainStart) {
+      inMainBlock = true;
+      processed.push(`<span class="highlight-main-start">${result}`);
+      continue;
+    }
+    if (inMainBlock && !isBulletStart && line.trim() !== '') {
+      processed.push(result);
+      continue;
+    }
+    if (inMainBlock) {
+      processed[processed.length - 1] += '</span>';
+      inMainBlock = false;
+    }
+
+    processed.push(result);
+  }
+  if (inGuideBlock) {
+    processed[processed.length - 1] += '</span>';
+  }
+  if (inMainBlock) {
+    processed[processed.length - 1] += '</span>';
+  }
+  return processed.join('\n');
+}
+
+// 3. 캘린더 화면 렌더링 엔진 가동
+function buildCalendar() {
+  const container = document.getElementById('calendarContainer');
+  const monthsInSchedule = [];
+  
+  SCHEDULE.forEach(s => {
+    const monthKey = s.date.substring(0, 7);
+    if (!monthsInSchedule.includes(monthKey)) {
+      monthsInSchedule.push(monthKey);
+    }
+  });
+
+  monthsInSchedule.forEach(mKey => {
+    const [year, month] = mKey.split('-');
+    const monthIdx = parseInt(month) - 1;
+    
+    const monthBlock = document.createElement('div');
+    monthBlock.className = 'month';
+
+    const firstDate = new Date(year, monthIdx, 1);
+    const lastDate = new Date(year, monthIdx + 1, 0);
+    const startWeekday = firstDate.getDay();
+    const totalDays = lastDate.getDate();
+
+    let badgeHtml = '';
+    if (mKey === "2026-12") badgeHtml = '<span class="badge bg-mixed">준비 ➔ 본훈련 전환기</span>';
+    else if (mKey === "2027-03") badgeHtml = '<span class="badge bg-main">후반 테이퍼링 ➔ 대회</span>';
+    else badgeHtml = '<span class="badge bg-main">본프로그램 직진구간</span>';
+
+    monthBlock.innerHTML = `<h3 class="month-title">${year}년 ${parseInt(month)}월 ${badgeHtml}</h3>`;
+
+    const grid = document.createElement('div');
+    grid.className = 'cal-grid';
+
+    WEEKDAYS.forEach(w => {
+      const wdCell = document.createElement('div');
+      wdCell.className = 'wd';
+      wdCell.textContent = w;
+      grid.appendChild(wdCell);
+    });
+
+    for (let i = 0; i < startWeekday; i++) {
+      const emptyCell = document.createElement('div');
+      emptyCell.className = 'cell empty';
+      grid.appendChild(emptyCell);
+    }
+
+    for (let dayNum = 1; dayNum <= totalDays; dayNum++) {
+      const dateISO = `${year}-${month}-${String(dayNum).padStart(2, '0')}`;
+      const cell = document.createElement('div');
+      
+      const entry = SCHEDULE_MAP[dateISO];
+      if (!entry) {
+        cell.className = 'cell empty';
+        grid.appendChild(cell);
+        continue;
+      }
+
+      let dayContent = {};
+      let classType = "cell ";
+      let tagLabel = "";
+
+      if (entry.phase === "dday") {
+        dayContent = DDAY_INFO;
+        classType += "p-dday";
+        tagLabel = "D-DAY";
+      } else {
+        dayContent = CORE_PROGRAM[entry.programDay] || { title: "에어로빅 기본 유지런", stars: 0, summary: "지정 편안한 에어로빅 크루징 페이스 주행 및 충분한 정적 스트레칭 회복" };
+        if (dayContent.title.includes("휴식")) {
+          classType += "p-rest";
+        } else {
+          classType += entry.phase === "prep" ? "p-prep" : "p-main";
+        }
+        tagLabel = entry.phase === "prep" ? `준비 ${entry.programDay}일` : `${entry.programDay}일차`;
+      }
+
+      // 토요일에 다음주 미리 공개: 이번주 일요일 + 다음주 7일치
+      const today = new Date(); today.setHours(0,0,0,0);
+      const todayDay = today.getDay(); // 0=일, 1=월 ... 6=토
+      const weekEnd = new Date(today);
+      weekEnd.setDate(today.getDate() + 365);
+      const cellDate = new Date(dateISO + 'T00:00:00');
+      const isLocked = cellDate > weekEnd;
+
+      const starText = dayContent.stars ? '★'.repeat(dayContent.stars) : '';
+      const isHighIntensity = dayContent.stars >= 4;
+      if (isHighIntensity && !isLocked) classType += ' high-intensity';
+      const isToday = cellDate.getTime() === today.getTime();
+      if (isToday) classType += ' today';
+
+      if (isLocked) classType += ' locked';
+
+      // 공휴일 목록 (2026~2027, 설 연휴/대체공휴일 포함)
+      const HOLIDAYS = new Set([
+        '2026-12-25','2027-01-01','2027-02-06','2027-02-07','2027-02-08','2027-02-09','2027-03-01'
+      ]);
+
+      const cellDayOfWeek = cellDate.getDay(); // 0=일, 6=토
+      const isSun = cellDayOfWeek === 0;
+      const isSat = cellDayOfWeek === 6;
+      const isHoliday = HOLIDAYS.has(dateISO);
+      const dayOfWeekLabel = WEEKDAYS[cellDayOfWeek];
+
+      // 날짜 색상 클래스
+      if (isSun || isHoliday) classType += ' day-sun';
+      else if (isSat) classType += ' day-sat';
+
+      cell.className = classType;
+
+      if (isLocked) {
+        cell.innerHTML = `
+          <div class="top-bar">
+            <span class="date-num ${isSun || isHoliday ? 'text-red' : isSat ? 'text-blue' : ''}">${dayNum}<span class="day-of-week">${dayOfWeekLabel}</span></span>
+            <span class="day-tag">${tagLabel}</span>
+          </div>
+          <div class="lock-icon">⏳</div>
+        `;
+      } else {
+        cell.innerHTML = `
+          <div class="top-bar">
+            <span class="date-num ${isSun || isHoliday ? 'text-red' : isSat ? 'text-blue' : ''}">${dayNum}<span class="day-of-week">${dayOfWeekLabel}</span></span>
+            <span class="day-tag">${tagLabel}</span>
+          </div>
+          <div class="title">${dayContent.title}</div>
+          ${starText ? `<div class="stars">${starText}</div>` : ''}
+          ${isHighIntensity && dayContent.stars === 5 ? '<div class="intensity-badge">🔥 HIGH</div>' : ''}
+          ${isHighIntensity && dayContent.stars === 4 ? '<div class="intensity-badge">⚡ KEY</div>' : ''}
+        `;
+        cell.addEventListener('click', () => openModal(dateISO, entry.phase, entry.programDay, dayContent));
+      }
+      grid.appendChild(cell);
+    }
+
+    monthBlock.appendChild(grid);
+    container.appendChild(monthBlock);
+  });
+}
+
+// 4. 모달 오퍼레이션 함수 컨트롤
+function openModal(dateISO, phase, progDay, content, badgeOverride) {
+  const d = new Date(dateISO + 'T00:00:00');
+  const dateStr = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${WEEKDAYS[d.getDay()]})`;
+  
+  document.getElementById('mDate').textContent = dateStr;
+  
+  const badgeEl = document.getElementById('mBadge');
+  if (badgeOverride) {
+    badgeEl.textContent = badgeOverride.text;
+    badgeEl.style.backgroundColor = badgeOverride.color;
+  } else if (phase === 'dday') {
+    badgeEl.textContent = '실전 대회';
+    badgeEl.style.backgroundColor = 'var(--lane-gold)';
+  } else if (phase === 'prep') {
+    badgeEl.textContent = `준비 기간 (${progDay}일차 내용)`;
+    badgeEl.style.backgroundColor = 'var(--prep-gray)';
+  } else {
+    badgeEl.textContent = `오픈케어 본훈련 ${progDay}일차`;
+    badgeEl.style.backgroundColor = 'var(--track-red)';
+  }
+
+  document.getElementById('mTitle').textContent = content.title;
+  const starsEl = document.getElementById('mStars');
+  if (content.stars >= 4) {
+    starsEl.className = 'm-stars high';
+    starsEl.textContent = content.stars ? '★'.repeat(content.stars) + '☆'.repeat(5 - content.stars) : '';
+  } else {
+    starsEl.className = 'm-stars';
+    starsEl.textContent = content.stars ? '난이도: ' + '★'.repeat(content.stars) + '☆'.repeat(5 - content.stars) : '';
+  }
+  
+  // textContent 대신 innerHTML을 사용하고 linkify 함수로 정규식 변환을 적용하여 주소를 링크로 활성화
+  document.getElementById('mBody').innerHTML = linkify(content.summary);
+
+  const overlay = document.getElementById('modalOverlay');
+  overlay.classList.add('animating');
+  requestAnimationFrame(() => {
+    overlay.classList.add('open');
+  });
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  const overlay = document.getElementById('modalOverlay');
+  overlay.classList.remove('open');
+  document.body.style.overflow = '';
+  setTimeout(() => overlay.classList.remove('animating'), 200);
+}
+
+document.getElementById('closeBtn').addEventListener('click', closeModal);
+document.getElementById('modalOverlay').addEventListener('click', (e) => {
+  if (e.target.id === 'modalOverlay') closeModal();
+});
+(function() {
+  const races = [
+    { id: 'dday1', date: '2027-02-28' },
+    { id: 'dday2', date: '2027-03-21' },
+  ];
+  const today = new Date(); today.setHours(0,0,0,0);
+  const names = ['대구마라톤', '동아마라톤'];
+  const text = races.map((r, i) => {
+    const diff = Math.round((new Date(r.date) - today) / (1000 * 60 * 60 * 24));
+    const d = diff > 0 ? 'D-' + diff : diff === 0 ? 'D-DAY' : 'D+' + Math.abs(diff);
+    return names[i] + ' ' + d;
+  }).join(' / ');
+  const el = document.getElementById('ddayAll');
+  if (el) el.textContent = text;
+})();
+
+buildCalendar();
+</script>
+</body>
+</html>
